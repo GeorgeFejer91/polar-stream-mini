@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Polar Stream Mini sends Polar H10 ECG, acceleration, heart rate, RR intervals and derived metrics to Lab Streaming Layer.">
+  <title>Polar Stream Mini — H10 to LSL</title>
+  <link rel="icon" href="polar.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="metric-catalog.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <div class="page">
+    <aside class="sidebar">
+      <a class="brand" href="#overview"><img src="polar.svg" width="30" height="30" alt=""><span>Polar Stream Mini</span></a>
+      <nav aria-label="On this page">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#setup">Quick start</a>
+        <a href="#device-signals">H10 signals</a>
+        <a href="#breathing">Chest motion</a>
+        <a href="#metrics">Metric catalog</a>
+        <a href="#recording">LSL recording</a>
+      </nav>
+      <a class="repo" href="https://github.com/GeorgeFejer91/polar-stream-mini">Source on GitHub ↗</a>
+    </aside>
+    <main>
+      <section class="hero" id="overview" tabindex="-1" aria-labelledby="title">
+        <div>
+          <h1 id="title">Polar Stream<br>Mini</h1>
+          <p class="lead">Connect a Polar H10 over Bluetooth and stream ECG, acceleration, heart rate, RR intervals and selected real-time metrics to Lab Streaming Layer (LSL).</p>
+          <a class="download" href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/download/v0.6.12/Polar-Stream-Mini_0.6.12_x64-setup.exe"><span>Download for Windows</span><span aria-hidden="true">↓</span></a>
+          <p class="release">Windows x64 · v0.6.12 · Unsigned · <a href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/tag/v0.6.12">Release and checksum</a></p>
+        </div>
+        <figure class="preview">
+          <img src="polar-mini.png" width="388" height="332" alt="Polar Stream Mini window showing a live mock session and selected LSL outputs.">
+          <figcaption>Desktop app · Mock preview</figcaption>
+        </figure>
+      </section>
+
+      <section id="setup" tabindex="-1" aria-labelledby="setup-title">
+        <h2 id="setup-title">Quick start</h2>
+        <ol class="steps">
+          <li>Install and open Polar Stream Mini. Wear the H10, then search for and connect it inside the app.</li>
+          <li>Keep the default signals or choose additional outputs under <strong>Add more metrics</strong>. Each chosen signal has its own LSL outlet.</li>
+          <li>Open an LSL receiver such as <a href="https://github.com/labstreaminglayer/App-LabRecorder">LabRecorder</a> to record. Use <strong>Mock</strong> to test the same LSL path with synthetic signals and no strap.</li>
+        </ol>
+        <p class="note">Output selection and the stream name are saved. The app can reconnect to the last H10. Open a second node for another strap and give each node a distinct stream name.</p>
+      </section>
+
+      <section id="device-signals" tabindex="-1" aria-labelledby="device-title">
+        <h2 id="device-title">H10 signals</h2>
+        <p>All four H10 outlets are enabled on first launch. The ACC outlet carries three separate axes.</p>
+        <dl class="variables">
+          <div><dt>ECG <code>Polar_rawECG</code></dt><dd>Single-channel electrical potential in microvolts (µV), forwarded at 130 Hz.</dd></div>
+          <div><dt>Acceleration X <code>Polar_rawACC</code></dt><dd>Acceleration along the sensor's X-axis in milli-g (mg), sampled at 200 Hz.</dd></div>
+          <div><dt>Acceleration Y <code>Polar_rawACC</code></dt><dd>Acceleration along the sensor's Y-axis in mg, sampled at 200 Hz.</dd></div>
+          <div><dt>Acceleration Z <code>Polar_rawACC</code></dt><dd>Acceleration along the sensor's Z-axis in mg, sampled at 200 Hz.</dd></div>
+          <div><dt>Heart rate <code>Polar_HR</code></dt><dd>Device-reported beats per minute (bpm), published when the H10 reports them.</dd></div>
+          <div><dt>RR interval <code>Polar_RR</code></dt><dd>Elapsed time between successive detected beats in milliseconds (ms), forwarded from the H10's heart-rate notifications.</dd></div>
+          <div><dt>Battery</dt><dd>Device-reported charge percentage at connection, shown in the desktop title bar.</dd></div>
+        </dl>
+      </section>
+
+      <section id="breathing" tabindex="-1" aria-labelledby="breathing-title">
+        <h2 id="breathing-title">Chest motion</h2>
+        <p>The H10's accelerometer captures chest movement. These experimental outputs estimate breathing-related motion and phase. Placement, posture and other movement affect them. The signed waveforms require polarity and range calibration for a study.</p>
+        <dl class="variables">
+          <div><dt>Chest Motion <code>Polar_ChestPCA</code></dt><dd>Signed acceleration projected onto a calibrated principal axis, in g. Enabled by default. Bundles PCA quality (0–1) and validity (0 or 1).</dd></div>
+          <div><dt>Chest Motion DT <code>Polar_ChestDT</code></dt><dd>Signed difference between the 0.2 s and 200 s per-axis means, projected onto the PCA axis, in g. Enabled by default. Bundles detrending validity, PCA validity and PCA quality.</dd></div>
+          <div><dt>Flowborne <code>Polar_BreathPhase</code></dt><dd>Exploratory phase class from the short/long mean contrast: +1 inhale, −1 exhale, 0 hold, −2 bad signal. Enabled by default.</dd></div>
+        </dl>
+        <p class="note">Use these acceleration proxies to study movement. Direct airflow, lung volume and respiratory force require separate instruments.</p>
+      </section>
+
+      <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">
+        <h2 id="metrics-title">Metric catalog</h2>
+        <p>Every calculated Polar output, including optional metrics and the quality and validity values bundled with the chest-motion streams.</p>
+        <div class="catalog-controls">
+          <label for="search">Find a metric
+            <input id="search" type="search" placeholder="Name, outlet or method" autocomplete="off">
+          </label>
+          <label for="family">Signal family
+            <select id="family"><option value="">All metrics</option></select>
+          </label>
+        </div>
+        <p id="metric-count" class="note" role="status"></p>
+        <noscript><p>Open the <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates/polar-h10-metrics">Rust signal catalog</a> to read metric definitions with JavaScript disabled.</p></noscript>
+        <div id="metric-list"></div>
+      </section>
+
+      <section id="recording" tabindex="-1" aria-labelledby="recording-title">
+        <h2 id="recording-title">LSL recording</h2>
+        <p>Record individual outlets to preserve each signal's timing. Names start with <code>Polar</code> and can include a custom stream name. The app keeps active outlets available during unexpected Bluetooth loss and marks recovery when the H10 reconnects.</p>
+        <dl class="variables">
+          <div><dt>Link events <code>Polar_Link</code></dt><dd><code>signal_state</code> is 1 for Bluetooth loss and 2 for restoration. Sensor gaps remain gaps.</dd></div>
+          <div><dt>All-in-one <code>Polar_AllInOne</code></dt><dd>Optional extra outlet with sparse rows for raw signals, selected derived outputs and their companions. Unused columns in each row contain NaN. Overlapping timestamps advance by a microsecond to preserve row order.</dd></div>
+          <div><dt>Row type <code>event_kind</code></dt><dd>1 ECG, 2 accelerometer, 3 HR/RR, 10 metric snapshot, 20 signal lost, 21 signal restored.</dd></div>
+          <div><dt>Raw columns</dt><dd><code>raw_ecg_uv</code>, <code>acc_x_mg</code>, <code>acc_y_mg</code>, <code>acc_z_mg</code>, <code>heart_rate_bpm</code> and <code>rr_interval_ms</code> carry the corresponding H10 variables above in their original units.</dd></div>
+        </dl>
+        <p class="note">Selected chest-motion bundles emit at the pace of accepted ACC notifications. An irregular LSL rate is described as 0 Hz in outlet metadata.</p>
+      </section>
+
+      <footer><a href="#overview">Back to top ↑</a><a href="https://github.com/GeorgeFejer91/polar-stream-mini/blob/main/LICENSE">MIT license</a></footer>
+    </main>
+  </div>
+</body>
+</html>

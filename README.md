@@ -1,11 +1,50 @@
-# polar-stream-mini
+# Polar Stream Mini
 
-Stream Polar H10 ECG, acceleration, heart rate, RR intervals and derived metrics to Lab Streaming Layer.
+Polar Stream Mini connects one Polar H10 over Bluetooth and publishes ECG,
+three-axis acceleration, heart rate, RR intervals, and selected real-time
+metrics to Lab Streaming Layer (LSL).
 
-This repository was initialized on 2026-11-26. Product structure is
-intentionally not scaffolded until the first real deliverable selects it.
+[Quick start and complete signal reference](https://georgefejer91.github.io/polar-stream-mini/) ·
+[Windows x64 releases and checksums](https://github.com/GeorgeFejer91/polar-stream-mini/releases)
 
-AI-agent project context starts at [`for-ai/README.md`](./for-ai/README.md).
+## Use it
 
-Repository: https://github.com/GeorgeFejer91/polar-stream-mini
-Visibility at initialization: public
+Install the Windows app, connect your H10, and choose your outputs. Open an LSL
+receiver such as LabRecorder to record. **Mock** opens a separate app instance
+that streams synthetic signals over real LSL. Each node handles one strap.
+
+The default outputs include raw ECG at 130 Hz, three-axis ACC at 200 Hz, heart
+rate, RR intervals, two experimental chest-motion waveforms, Flowborne phase,
+and link events. Individual outlets can run alongside an optional sparse
+All-in-one outlet.
+
+## Build on Windows x64
+
+Use the Rust MSVC toolchain, Visual Studio C++ Build Tools, and Node.js.
+
+```powershell
+npm ci
+cargo test --workspace --locked
+Push-Location apps/polar-stream-mini
+npm exec -- tauri build --bundles nsis --ci -- --locked
+Pop-Location
+```
+
+The NSIS bundle lands in `target/release/bundle/nsis/`. It includes liblsl,
+its Windows runtime dependencies, the offline WebView2 installer, and the
+synthetic ECG used by Mock mode.
+
+Regenerate the Pages catalog with
+`cargo run --locked -p polar-h10-metrics --example export_catalog -- docs/metric-catalog.js`.
+To check the site after `npm ci`, run `npx playwright install chromium`
+and `npm run validate:docs`.
+
+## Source
+
+Extracted from [Polar-Mini-Stream v0.6.11](https://github.com/GeorgeFejer91/Polar-Mini-Stream/tree/13638f529d8c6dad771c3acf9088c79c628fa757).
+The standalone workspace builds the Polar Mini application and keeps the
+shared Rust crates it uses. The Windows bundle identifier and Polar LSL
+contracts carry over from the original app.
+
+MIT licensed. Bundled components have their own
+[notices](apps/polar-stream-mini/resources/THIRD_PARTY_NOTICES.txt).

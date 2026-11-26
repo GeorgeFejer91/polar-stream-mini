@@ -16,6 +16,17 @@ to rediscover. Source and tests remain the authority for implementation facts.
   product task must still choose the smallest suitable output structure.
 - Supersedes: None
 
+## D-0002 — Polar-only product workspace and distribution
+
+- Date: 2026-11-26
+- Status: Accepted
+- Context: The combined Mini repository published both Polar and Vernier.
+- Decision: Import the published Polar Mini's complete build closure, retaining
+  its native runtime and LSL contract, and ship one Polar application. Publish
+  the static signal reference from main:/docs and binaries through Releases.
+- Consequences: The app guide and site live in this repository. The existing
+  Windows bundle identifier keeps installer and settings continuity.
+
 ## Record format
 
 For later decisions, add one compact entry with:

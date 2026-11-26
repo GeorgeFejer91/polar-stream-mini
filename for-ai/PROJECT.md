@@ -2,56 +2,41 @@
 
 ## Purpose
 
-Stream Polar H10 ECG, acceleration, heart rate, RR intervals and derived metrics to Lab Streaming Layer.
+Publish Polar H10 ECG, X/Y/Z acceleration, heart rate, RR intervals, and
+selected derived metrics over LSL from one independent Tauri desktop app.
+Ship a Windows x64 installer and a public single-page signal reference.
 
-## Primary goal
+## Architecture
 
-Deliver the smallest usable result that satisfies the current user request and
-can be verified at its real output surface.
+- `apps/polar-stream-mini/` is the only desktop app and installer entry point.
+- `crates/` retains the local dependency closure of the imported runtime.
+  The shared runtime and publisher still contain Vernier internals. There is
+  no Vernier app or installer in this workspace.
+- `docs/` owns the one-page GitHub Pages site. The Rust catalog exporter
+  generates its Polar-only variables. User-facing prose explains the direct
+  H10 channels, derived outputs, in-app battery reading, link events and
+  sparse All-in-one format.
+- `for-ai/` holds durable project context. Local logs, downloads and test
+  output stay in `.for-ai-local/` or `target/`.
 
-## Goal and session continuity
+## Compatibility
 
-Overall goal: the purpose above. Product acceptance criteria are **Undecided**
-until the first product task defines observable outcomes.
+Source baseline is Polar-Mini-Stream at
+`13638f529d8c6dad771c3acf9088c79c628fa757` (tag `v0.6.11`). The initial
+standalone release is `v0.6.12`, with the same bundle identifier
+`dev.georgefejer.polarstreammini`, saved settings, source identities, sample
+rates and output contracts. The desktop metric guide opens this project's
+Pages reference. Derived respiratory and activation outputs retain their
+research-only interpretation limits.
 
-Resume existing GSD `.planning/` state or the established project checklist.
-Until an execution workflow owns the state, use this small active checklist:
+## Acceptance
 
-- [ ] Define the first product outcome and its acceptance evidence.
-- [ ] Implement the agreed outcome and retain its verification result.
+- [ ] Independent repository with one Tauri app, pinned local runtime
+  dependencies, and a current catalog.
+- [ ] Windows x64 NSIS installer published on the new repository with SHA-256
+  and verified executable, liblsl, mock data and offline WebView2 contents.
+- [ ] Live GitHub Pages URL serves the intended single page with working
+  sidebar, catalog controls, and installer download.
 
-Replace these bootstrap tasks with the agreed product tasks. Before a session
-ends, record the next concrete action, blockers, evidence, and last-observed
-branch/commit/publication state in the canonical task owner. Keep one active
-checklist and do not close the overall goal before its acceptance criteria pass.
-
-## Non-goals
-
-- No speculative framework, service, abstraction, compatibility layer, or
-  deployment system.
-- No second implementation tree or duplicate source of truth.
-- No capability claim without matching evidence.
-
-Add project-specific non-goals only after they prevent a plausible wrong turn.
-
-## Product/control-plane boundary
-
-- Product source and deliverables: outside `for-ai/`; exact roots are
-  **Undecided until the first deliverable selects them**.
-- Agent orchestration and durable project memory: `for-ai/`.
-- Local generated diagnostics and scratch evidence: `.for-ai-local/` (ignored).
-
-## Architecture and ownership
-
-The implementation stack, modules, external contracts, and deployment surface
-are currently **Undecided**. Once selected, record only the top-level ownership
-map here and route detailed protocols to task-specific files.
-
-## Current verified state
-
-- Fresh Git repository initialized on 2026-11-26.
-- AI control plane created and mechanically checked.
-- No product implementation has been scaffolded.
-
-Git and runnable checks are the authority for branch, revision, and behavior.
-Do not turn this section into a second status ledger.
+Record observable results here. Keep installed-upgrade, physical H10 and
+independent respiratory-reference evidence separate from mock and build checks.

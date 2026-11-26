@@ -56,4 +56,4 @@ Created: 2026-11-26
 Repository: https://github.com/GeorgeFejer91/polar-stream-mini
 Visibility at initialization: public
 
-No product stack or output tree is implied by this bootstrap.
+The desktop app is in apps/polar-stream-mini/. The GitHub Pages site publishes from docs/ on main.
