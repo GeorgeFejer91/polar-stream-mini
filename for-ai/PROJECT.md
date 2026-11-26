@@ -29,14 +29,26 @@ rates and output contracts. The desktop metric guide opens this project's
 Pages reference. Derived respiratory and activation outputs retain their
 research-only interpretation limits.
 
-## Acceptance
+## Acceptance and release evidence
 
-- [ ] Independent repository with one Tauri app, pinned local runtime
-  dependencies, and a current catalog.
-- [ ] Windows x64 NSIS installer published on the new repository with SHA-256
-  and verified executable, liblsl, mock data and offline WebView2 contents.
-- [ ] Live GitHub Pages URL serves the intended single page with working
-  sidebar, catalog controls, and installer download.
+- [x] Independent public repository. One Tauri application, locked local
+  runtime dependencies, catalog export drift check, and 215 passing Rust
+  library tests (locked release profile).
+- [x] Windows x64 NSIS installer published as
+  [v0.6.12](https://github.com/GeorgeFejer91/polar-stream-mini/releases/tag/v0.6.12).
+  The 301,736,459-byte asset's SHA-256 is
+  `e24fc36a230237958fd54307bf6deef2ae551d2d18afaccb374c24b151669038`.
+  Extraction confirmed executable 0.6.12, the bundled liblsl dependencies,
+  mock ECG, and offline WebView2 installer. The extracted app launched on a
+  private Win32 desktop. pylsl read finite samples on all seven default data
+  outlets and resolved the Link outlet. The process closed successfully.
+- [x] [Live GitHub Pages site](https://georgefejer91.github.io/polar-stream-mini/)
+  passed the same headless Chrome checks as the local site. Published page
+  assets matched the checkout, and the public installer link returned a
+  Windows executable with a matching release checksum.
 
-Record observable results here. Keep installed-upgrade, physical H10 and
-independent respiratory-reference evidence separate from mock and build checks.
+Release and verified Pages input: `1977facdfb07e7a1bc2645e7763c57da52b2a16e`.
+The public repository uses `main`. The installer is unsigned. A full install,
+upgrade and uninstall on a disposable Windows environment and physical H10
+acquisition remain separate qualification work. The extracted mock smoke
+does not establish respiratory validity.
