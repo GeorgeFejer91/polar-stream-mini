@@ -21,7 +21,7 @@ try {
     await page.goto(base);
     await page.locator(".download[data-text-fit]").waitFor();
     assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
-    assert.equal(await page.locator("#device-signals dt").count(), 7);
+    assert.equal(await page.locator("#device-signals dt").count(), 8);
     const metrics = await page.evaluate(() => window.PolarMetricCatalog.filter(metric =>
       !["raw_ecg", "raw_acc", "heart_rate", "rr_interval"].includes(metric.id)));
     assert.ok(metrics.length >= 50);
