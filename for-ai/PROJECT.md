@@ -49,7 +49,14 @@ research-only interpretation limits.
   assets matched the checkout, and the public installer link returned a
   Windows executable with a matching release checksum.
 
-Release and verified Pages input: `1977facdfb07e7a1bc2645e7763c57da52b2a16e`.
+- [x] The animated guide passed its 2026-11-30 local and public browser checks
+  at `af5e064d7a2275a40b9f48a36b3b84832aa5919b`. The live page showed
+  all 59 outputs with 61 SVG traces and 19 linked references, including pause,
+  reduced motion, keyboard focus, and 320–1440 px reflow. Catalog and trace
+  regeneration checks passed, as did 60 Rust metrics unit tests. Deployed
+  asset bytes matched main and the installer range request returned a PE
+  executable. See the [Pages workflow run](https://github.com/GeorgeFejer91/polar-stream-mini/actions/runs/46454116298).
+Installer release and initial Pages input: `1977facdfb07e7a1bc2645e7763c57da52b2a16e`.
 The public repository uses `main`. The installer is unsigned. A full install,
 upgrade and uninstall on a disposable Windows environment and physical H10
 acquisition remain separate qualification work. The extracted mock smoke
