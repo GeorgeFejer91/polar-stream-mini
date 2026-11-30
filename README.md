@@ -36,6 +36,9 @@ synthetic ECG used by Mock mode.
 
 Regenerate the Pages catalog with
 `cargo run --locked -p polar-h10-metrics --example export_catalog -- docs/metric-catalog.js`.
+Generate the SVG preview data from the bundled synthetic ECG and the Rust
+metric engine with
+`cargo run --release --locked -p polar-h10-metrics --example export_previews -- docs/output-previews.js`.
 To check the site after `npm ci`, run `npx playwright install chromium`
 and `npm run validate:docs`.
 

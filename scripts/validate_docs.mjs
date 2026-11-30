@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-
 import { chromium } from "playwright";
 
 const base = process.argv[2] ?? pathToFileURL(process.cwd() + "/docs/index.html").href;
@@ -11,75 +10,138 @@ const browser = await chromium.launch({
 });
 
 try {
-  const page = await browser.newPage();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("requestfailed", request => errors.push(request.url()));
-
-  for (const [width, height] of [[1440, 900], [830, 620], [390, 844], [844, 390], [320, 700]]) {
-    await page.setViewportSize({ width, height });
-    await page.goto(base);
-    await page.locator(".download[data-text-fit]").waitFor();
-    assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
-    assert.equal(await page.locator("#device-signals dt").count(), 8);
-    const metrics = await page.evaluate(() => window.PolarMetricCatalog.filter(metric =>
-      !["raw_ecg", "raw_acc", "heart_rate", "rr_interval"].includes(metric.id)));
-    assert.ok(metrics.length >= 50);
-    assert.ok(metrics.every(metric => !["Vernier", "Pedometer"].includes(metric.category) && metric.id !== "raw_force"));
-    assert.deepEqual(await page.locator(".metric").evaluateAll(rows => rows.map(row => row.id).sort()),
-      metrics.map(metric => `metric-${metric.id}`).sort());
-    assert.equal(await page.getByRole("img", { name: /live mock session/ }).evaluate(img => img.complete && img.naturalWidth > 0), true);
-    await assertPageFit(page, `${width}×${height}`);
-  }
-
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(base);
+  await page.locator(".download[data-text-fit]").waitFor();
+  assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
+
+  const expected = await page.evaluate(() => window.PolarMetricCatalog.map(metric => "metric-" + metric.id));
+  expected.push("metric-signal_status", "metric-all_in_one");
+  const coverage = await page.locator(".metric").evaluateAll(rows => rows.map(row => ({
+    id: row.id,
+    plots: row.querySelectorAll("svg[role=img]").length,
+    description: row.querySelector(".metric-description").textContent,
+    citations: [...row.querySelectorAll(".citations a")].map(link => link.hash),
+  })));
+  assert.deepEqual(coverage.map(row => row.id).sort(), expected.sort());
+  for (const row of coverage) {
+    assert.equal(row.plots, row.id === "metric-raw_acc" ? 3 : 1, row.id);
+    assert.ok(row.description.length > 35 && row.citations.length, row.id);
+  }
+  const citations = await page.locator(".citations a").evaluateAll(links =>
+    [...new Set(links.map(link => link.hash.slice(1)))].sort());
+  const references = await page.locator(".bibliography li").evaluateAll(entries =>
+    entries.map(entry => ({ id: entry.id, href: entry.querySelector("a")?.href })));
+  assert.deepEqual(references.map(reference => reference.id).sort(), citations);
+  assert.ok(references.every(reference => reference.href?.startsWith("https://")));
+  assert.equal(await page.locator("main > section").count(), 4);
+  assert.equal(await page.locator(".brand img").getAttribute("src"), "polar.svg");
+  assert.equal(await page.getByRole("img", { name: /selected LSL outputs/ }).evaluate(img => img.complete && img.naturalWidth > 0), true);
+
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
   assert.equal(await page.locator(".sidebar").evaluate(node => getComputedStyle(node).position), "sticky");
   await page.keyboard.press("Tab");
   assert.equal(await page.evaluate(() => document.activeElement.textContent), "Skip to content");
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => document.activeElement.id === "overview");
-  await page.getByRole("link", { name: "LSL recording", exact: true }).focus();
+  await page.getByRole("link", { name: "References", exact: true }).focus();
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => location.hash === "#recording" && document.activeElement.id === "recording");
-  await page.waitForFunction(() => window.scrollY > 1000);
-  await page.getByRole("link", { name: "H10 signals", exact: true }).click();
-  await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#device-signals");
-  await page.getByRole("link", { name: "Metric catalog", exact: true }).click();
-  await page.getByRole("searchbox", { name: "Find a metric" }).fill("rmssd");
-  assert.equal(await page.locator("#metric-rmssd").count(), 1);
-  assert.equal(await page.locator("#metric-adr_pca_waveform").count(), 0);
-  await page.locator("#metric-rmssd summary").click();
-  assert.ok(await page.locator("#metric-rmssd details").getAttribute("open") !== null);
-  await page.getByRole("searchbox").fill("not a metric");
-  assert.match(await page.getByRole("status").textContent(), /No metrics match/);
-  await page.getByRole("searchbox").clear();
+  await page.waitForFunction(() => location.hash === "#references" && document.activeElement.id === "references");
+  await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#references");
+  await page.getByRole("link", { name: "How it works", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#how-it-works");
+  await page.getByRole("link", { name: "Outputs", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#metrics");
+
+  const ecg = page.locator("#metric-raw_ecg .trace-track");
+  await page.locator("#metric-raw_ecg .signal").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).animationPlayState === "running");
+  const firstTransform = await ecg.evaluate(node => getComputedStyle(node).transform);
+  await page.waitForFunction(previous => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).transform !== previous, firstTransform);
+  assert.equal(await page.locator("#metric-signal_status .signal").getAttribute("data-mode"), "events");
+  assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
+  assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");
+  assert.equal(await page.locator("#metric-adr_interval_mse .trace-track").evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+  const pause = page.getByRole("button", { name: "Pause previews" });
+  await pause.focus();
+  await page.keyboard.press("Space");
+  assert.equal(await pause.getAttribute("aria-pressed"), "true");
+  assert.equal(await ecg.evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+  await page.keyboard.press("Space");
+  assert.equal(await pause.getAttribute("aria-pressed"), "false");
+
+  const search = page.getByRole("searchbox", { name: "Find an output" });
+  await search.fill("rmssd");
+  assert.equal(await page.locator("#metric-rmssd").isVisible(), true);
+  assert.equal(await page.locator("#metric-adr_pca_waveform").isVisible(), false);
+  await page.locator("#metric-rmssd summary").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#metric-rmssd details").evaluate(details => details.open), true);
+  const citation = page.locator("#metric-rmssd .citations a").first();
+  await citation.click();
+  await page.waitForFunction(() => location.hash.startsWith("#ref-") && document.activeElement.id === location.hash.slice(1));
+  await search.fill("not a metric");
+  assert.match(await page.getByRole("status").textContent(), /No outputs match/);
+  await search.clear();
   await page.getByLabel("Signal family").selectOption("Breathing");
-  assert.equal(await page.locator(".metric-group > h3").textContent(), "Breathing");
+  assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Breathing"]);
+  await page.getByLabel("Signal family").selectOption("");
   assert.ok(await page.getByRole("link", { name: "Download for Windows" }).getAttribute("href")
     .then(href => href.includes("polar-stream-mini/releases/download/") && href.endsWith("_x64-setup.exe")));
 
+  for (const [width, height] of [[1440, 900], [1440, 420], [1024, 700], [830, 620], [390, 844], [844, 390], [320, 480]]) {
+    await page.setViewportSize({ width, height });
+    await assertPageFit(page, String(width) + "×" + height);
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const spacing = await page.locator("#metric-raw_ecg .metric-body").evaluate(body => {
+    const box = body.getBoundingClientRect();
+    const [text, chart] = [...body.children].map(child => child.getBoundingClientRect());
+    return [text.left - box.left, chart.left - text.right, box.right - chart.right,
+      (text.top + text.bottom - chart.top - chart.bottom) / 2];
+  });
+  assert.ok(Math.max(...spacing.slice(0, 3)) - Math.min(...spacing.slice(0, 3)) <= 2, spacing);
+  assert.ok(Math.abs(spacing[3]) <= 2, spacing);
+
   await page.emulateMedia({ reducedMotion: "reduce" });
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
-  await page.setViewportSize({ width: 320, height: 780 });
-  await page.addStyleTag({ content: "html {font-size:200%} * {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}" });
-  await assertPageFit(page, "320 px, 200% text and WCAG text spacing");
-  assert.deepEqual(errors, []);
+  assert.equal(await ecg.evaluate(node => getComputedStyle(node).animationName), "none");
+  assert.equal(await pause.isDisabled(), true);
 
   if (process.env.POLAR_DOCS_SCREENSHOT) {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(base);
-    await page.evaluate(() => window.scrollTo(0, 0));
     await fs.mkdir("target/ui-qa", { recursive: true });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: "target/ui-qa/polar-pages.png" });
+    await page.locator("#metric-raw_ecg").evaluate(node => node.scrollIntoView());
+    await page.screenshot({ path: "target/ui-qa/polar-traces-desktop.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator("#metric-raw_ecg").evaluate(node => node.scrollIntoView());
+    await page.screenshot({ path: "target/ui-qa/polar-traces-mobile.png" });
   }
-  console.log("PASS: Polar catalog, downloads, keyboard navigation, responsive layout and text fit");
+
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "fixed");
+  await page.addStyleTag({ content: "html {font-size:200%} * {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}" });
+  await assertPageFit(page, "320 px, 200% text and WCAG text spacing");
+  await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "static");
+  assert.deepEqual(errors, []);
+  console.log("PASS: four sections, " + coverage.length + " outputs, " + references.length
+    + " bibliography entries, SVG playback, keyboard, reduced motion, and responsive text fit");
 } finally {
   await browser.close();
 }
 
 async function assertPageFit(page, specimen) {
-  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Page overflows at ${specimen}`);
-  assert.ok(await page.locator(".download").evaluate(node => node.scrollWidth <= node.clientWidth + 1), `Download label overflows at ${specimen}`);
+  const overflows = await page.evaluate(() => {
+    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls")]
+      .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
+      .map(node => node.id || node.className);
+    if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
+    return bad;
+  });
+  assert.deepEqual(overflows, [], "Unexpected overflow at " + specimen);
 }
