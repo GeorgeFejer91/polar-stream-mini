@@ -15,13 +15,49 @@
 .breathing-playground button { display: inline-grid; place-items: center; min-block-size: 40px; max-inline-size: 100%; padding: 7px 13px; text-align: center; cursor: pointer; }
 .breathing-playground button:hover:not(:disabled) { background: #f8e8ea; }
 .breathing-playground button:disabled { opacity: .55; cursor: default; }
-.breathing-playground button.primary { border-color: var(--accent); background: var(--accent); color: white; }
-.breathing-playground button.primary:hover:not(:disabled) { background: #82081a; }
+.breathing-playground button.connect-button {
+  --connect-fill: #09090b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: white;
+}
+.breathing-playground button.connect-button:hover:not(:disabled) { --connect-fill: #541522; background: transparent; }
+.breathing-playground button.connect-button:disabled { --connect-fill: #685c60; opacity: 1; }
+.breathing-playground button.connect-button img { position: relative; flex: none; }
+.breathing-playground .connect-label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 12px;
+  border: 1px solid var(--connect-fill);
+  border-radius: 6px;
+  background: var(--connect-fill);
+  overflow-wrap: anywhere;
+}
+/* Continue the label into the notch in the original emblem. */
+.breathing-playground .connect-label::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-start: 50%;
+  width: 14px;
+  height: 7px;
+  transform: translateY(-50%);
+  background: var(--connect-fill);
+}
 .breathing-playground input { accent-color: var(--accent); }
 .breathing-playground h3 { font-size: 1.1rem; line-height: 1.35; }
 .breathing-playground .hint, .breathing-playground #connection-status, .breathing-playground .playground-credit { font-size: .85rem; color: var(--muted); }
 .breathing-playground .connection { margin-block-end: 1rem; }
-.breathing-playground .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.breathing-playground .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .breathing-playground #connection-status { margin-top: 8px; overflow-wrap: break-word; }
 
 .breathing-playground .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }

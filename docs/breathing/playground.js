@@ -6,6 +6,7 @@ const playground = document.querySelector('.breathing-playground');
 const byId = (id) => document.getElementById(id);
 const write = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const connect = byId('connect');
+const connectLabel = connect.querySelector('.connect-label');
 const demo = byId('demo');
 const calibrate = byId('calibrate');
 const circle = byId('circle');
@@ -49,7 +50,7 @@ function status(message) {
 
 function controls() {
   connect.disabled = busy || source === 'simulation' || !navigator.bluetooth || !isSecureContext;
-  write(connect, source === 'polar' && !busy ? 'Disconnect Polar' : 'Connect Polar H10');
+  write(connectLabel, source === 'polar' && !busy ? 'Disconnect Polar' : 'Connect Polar H10');
   demo.disabled = busy || source === 'polar';
   write(demo, source === 'simulation' ? 'Stop simulation' : 'Try simulation');
   calibrate.disabled = busy || !fresh(performance.now()) || Boolean(signal.calibration);

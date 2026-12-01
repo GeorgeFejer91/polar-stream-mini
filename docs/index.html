@@ -7,11 +7,11 @@
   <title>Polar Stream Mini — H10 to LSL</title>
   <link rel="icon" href="polar.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=h10-2">
-  <link rel="stylesheet" href="breathing/playground.css">
+  <link rel="stylesheet" href="breathing/playground.css?v=connect-logo">
   <script defer src="metric-catalog.js"></script>
   <script type="module" src="site.js?v=h10-2"></script>
   <script type="module" src="desktop-preview.js"></script>
-  <script type="module" src="breathing/playground.js"></script>
+  <script type="module" src="breathing/playground.js?v=connect-logo"></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -195,7 +195,10 @@
         <div class="breathing-playground">
           <div class="connection">
             <div class="actions">
-              <button type="button" class="primary" id="connect" disabled data-fit>Connect Polar H10</button>
+              <button type="button" class="connect-button" id="connect" disabled>
+                <span class="connect-label" data-fit>Connect Polar H10</span>
+                <img src="polar.svg" width="48" height="48" alt="">
+              </button>
               <button type="button" id="demo" disabled data-fit>Try simulation</button>
             </div>
             <p id="connection-status" role="status" data-fit>Use Chrome with Bluetooth enabled.</p>
