@@ -52,10 +52,12 @@ p { max-inline-size: 70ch; }
 .hero-copy { flex: 1 1 19rem; }
 .lead-heading { margin-block: 1.3rem 0.4rem; font-size: 1.12rem; letter-spacing: normal; }
 .lead { max-inline-size: 40ch; margin-block-end: 1.3rem; font-size: 1.1rem; color: var(--muted); }
-.download, #pause { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; max-inline-size: 100%; padding: 0.65rem 0.9rem; min-block-size: 2.8rem; border-radius: 4px; text-align: center; font-weight: 700; }
+.download, #pause, .playground-link { display: inline-flex; align-items: center; justify-content: center; gap: 0.75rem; max-inline-size: 100%; padding: 0.65rem 0.9rem; min-block-size: 2.8rem; border-radius: 4px; text-align: center; font-weight: 700; }
 .download { background: var(--accent); color: white; text-decoration: none; }
 .download:hover { background: #82081a; }
-.download span:first-child, #pause span, summary span { min-inline-size: 0; }
+.download span:first-child, #pause span, summary span, .playground-link span { min-inline-size: 0; }
+.playground-link { margin-block-start: 1rem; border: 1px solid var(--accent); background: var(--paper); text-decoration: none; }
+.playground-link:hover { background: #f8e8ea; }
 [data-text-fit="wrap"] > span { overflow-wrap: anywhere; }
 .release, figcaption, .note, .metric-meta { color: var(--muted); font-size: 0.9rem; }
 .release { margin-block-start: 0.65rem; }

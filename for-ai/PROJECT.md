@@ -12,12 +12,14 @@ Ship a Windows x64 installer and a public single-page signal reference.
 - `crates/` retains the local dependency closure of the imported runtime.
   The shared runtime and publisher still contain Vernier internals. There is
   no Vernier app or installer in this workspace.
-- `docs/` owns the four-section GitHub Pages guide with a smooth-scroll menu,
+- `docs/` owns the GitHub Pages guide with a smooth-scroll menu,
   acquisition-to-LSL explanation, searchable animated output catalog, and
   linked author–date references. Rust generates the metric definitions and
   offline preview samples. The previews use synthetic ECG, acceleration and
   RR. Transport examples show event codes. The browser visualizes checked-in
   assets.
+- `docs/breathing/` owns the live ACC breathing playground. It uses direct
+  browser Bluetooth or simulation and keeps sample processing in the tab.
 - `for-ai/` holds durable project context. Local logs, downloads and test
   output stay in `.for-ai-local/` or `target/`.
 

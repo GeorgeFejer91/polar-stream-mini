@@ -37,7 +37,7 @@ try {
     entries.map(entry => ({ id: entry.id, href: entry.querySelector("a")?.href })));
   assert.deepEqual(references.map(reference => reference.id).sort(), citations);
   assert.ok(references.every(reference => reference.href?.startsWith("https://")));
-  assert.equal(await page.locator("main > section").count(), 4);
+  assert.equal(await page.locator("main > section").count(), 5);
   assert.equal(await page.locator(".brand img").getAttribute("src"), "polar.svg");
   assert.equal(await page.getByRole("img", { name: /selected LSL outputs/ }).evaluate(img => img.complete && img.naturalWidth > 0), true);
 
@@ -53,6 +53,11 @@ try {
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#references");
   await page.getByRole("link", { name: "How it works", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#how-it-works");
+  await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
+  await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
+  const playgroundLink = page.getByRole("link", { name: "Open ACC breathing playground" });
+  const playgroundUrl = await playgroundLink.evaluate(link => link.href);
+  assert.ok(playgroundUrl.endsWith("/breathing/"));
   await page.getByRole("link", { name: "Outputs", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#metrics");
 
@@ -129,19 +134,50 @@ try {
   await assertPageFit(page, "320 px, 200% text and WCAG text spacing");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "static");
   assert.deepEqual(errors, []);
-  console.log("PASS: four sections, " + coverage.length + " outputs, " + references.length
-    + " bibliography entries, SVG playback, keyboard, reduced motion, and responsive text fit");
+  await validatePlayground(playgroundUrl);
+  console.log("PASS: five sections, " + coverage.length + " outputs, " + references.length
+    + " bibliography entries, SVG playback, keyboard, reduced motion, responsive text fit, and ACC playground");
 } finally {
   await browser.close();
 }
 
 async function assertPageFit(page, specimen) {
   const overflows = await page.evaluate(() => {
-    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls")]
+    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .playground-link, .signal, .catalog-controls")]
       .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
       .map(node => node.id || node.className);
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
     return bad;
   });
   assert.deepEqual(overflows, [], "Unexpected overflow at " + specimen);
+}
+
+async function validatePlayground(url) {
+  const playground = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  try {
+    const errors = [];
+    playground.on("pageerror", error => errors.push(error.message));
+    playground.on("requestfailed", request => errors.push(request.url()));
+    await playground.goto(url.startsWith("file:") ? new URL("index.html", url).href : url);
+    await playground.getByRole("heading", { name: "ACC breathing playground" }).waitFor();
+    assert.ok((await playground.getByRole("link", { name: "← Polar Stream Mini" })
+      .getAttribute("href")).endsWith("#acc-breathing"));
+    await playground.getByRole("button", { name: "Try simulation" }).click();
+    await playground.waitForFunction(() => document.querySelector("#wave-value").textContent !== "—");
+    assert.equal(await playground.locator("#mode-label").textContent(), "Waveform");
+    await playground.getByRole("radio", { name: "Phase", exact: true }).check();
+    assert.equal(await playground.locator("#mode-label").textContent(), "Phase");
+    await playground.getByRole("button", { name: "Center radius" }).click();
+    const pause = playground.getByRole("button", { name: "Pause circle" });
+    await pause.focus();
+    await playground.keyboard.press("Enter");
+    assert.equal(await playground.getByRole("button", { name: "Resume circle" }).getAttribute("aria-pressed"), "true");
+    await playground.setViewportSize({ width: 320, height: 720 });
+    await assertPageFit(playground, "ACC playground at 320 px");
+    await playground.getByRole("button", { name: "Stop simulation" }).click();
+    assert.equal(await playground.locator("#input-label").textContent(), "No input");
+    assert.deepEqual(errors, []);
+  } finally {
+    await playground.close();
+  }
 }

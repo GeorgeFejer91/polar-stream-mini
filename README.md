@@ -5,6 +5,7 @@ three-axis acceleration, heart rate, RR intervals, and selected real-time
 metrics to Lab Streaming Layer (LSL).
 
 [Quick start and complete signal reference](https://georgefejer91.github.io/polar-stream-mini/) ·
+[Live ACC breathing playground](https://georgefejer91.github.io/polar-stream-mini/breathing/) ·
 [Windows x64 releases and checksums](https://github.com/GeorgeFejer91/polar-stream-mini/releases)
 
 ## Use it
@@ -17,6 +18,10 @@ The default outputs include raw ECG at 130 Hz, three-axis ACC at 200 Hz, heart
 rate, RR intervals, two experimental chest-motion waveforms, Flowborne phase,
 and link events. Individual outlets can run alongside an optional sparse
 All-in-one outlet.
+
+The browser playground connects directly to the strap's accelerometer in
+Chrome. It compares calibrated waveform and phase-based circle control and
+includes simulation for trying the controls without a sensor.
 
 ## Build on Windows x64
 
