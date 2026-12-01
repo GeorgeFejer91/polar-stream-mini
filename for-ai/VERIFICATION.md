@@ -26,9 +26,11 @@ stretch spacing, the ACC playground route and simulation, and reflow from
 320 to 1440 pixels with enlarged text.
 
 The same check exercises the embedded desktop preview, including its
-simulated sessions, settings, metric dialog, pointer and touch dragging,
-stable Pretext text placement at the window edge, keyboard movement, and
-window controls. It checks the 20-second idle return with and without motion.
+simulated sessions, settings, metric dialog, pointer and touch dragging from
+the title bar, stable Pretext text placement, keyboard movement, and window
+controls. It checks that dragging preserves the window width at 320 CSS pixels
+and that the preview returns after 20 seconds of idle time with and without
+motion.
 The local `npm run validate:docs` also checks the generated preview files
 against the desktop UI and metric selection sources.
 

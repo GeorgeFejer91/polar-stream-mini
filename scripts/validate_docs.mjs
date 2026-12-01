@@ -167,8 +167,13 @@ async function validateDesktopPreview(url) {
   try {
     await page.goto(url);
     const frame = page.frameLocator('iframe[title="Polar Stream Mini Mock"]');
+    const handle = frame.getByRole("group", { name: "Move preview window" });
+    assert.equal(await page.getByRole("combobox", { name: "Move preview window" }).count(), 0);
     const samples = frame.locator("#sample-status");
     await samples.filter({ hasText: /[1-9]\d* ECG/ }).waitFor({ timeout: 5000 });
+    await frame.locator("#mini-node").focus();
+    await page.keyboard.press("Tab");
+    assert.ok(await handle.evaluate(node => node === document.activeElement), "the drag handle is reachable by Tab");
     await frame.getByRole("button", { name: "Stop mock" }).click();
     assert.equal(await samples.textContent(), "0");
     assert.equal(await frame.locator("#lsl-status").textContent(), "Off");
@@ -190,19 +195,19 @@ async function validateDesktopPreview(url) {
       .evaluate(node => getComputedStyle(node).colorScheme), "dark");
 
     const heading = page.getByRole("heading", { name: "Polar Stream Mini", exact: true });
-    const title = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    const title = await handle.boundingBox();
     const headingBox = await heading.boundingBox();
     await page.mouse.move(title.x + 10, title.y + 10);
     await page.mouse.down();
     await page.mouse.move(headingBox.x + 20, headingBox.y + 12, { steps: 12 });
     await page.mouse.up();
     await page.waitForFunction(() => document.querySelector("#title").hasAttribute("data-preview-avoid"));
-    const moved = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    const moved = await handle.boundingBox();
     assert.ok(moved.x < title.x - 100, "the window follows a title-bar drag");
     assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
-    await frame.getByRole("button", { name: "Move preview window" }).press("Home");
+    await handle.press("Home");
     await page.waitForFunction(() => !document.querySelector("#title").hasAttribute("data-preview-avoid"));
-    assert.ok(Math.abs((await frame.getByRole("button", { name: "Move preview window" }).boundingBox()).x - title.x) < 2);
+    assert.ok(Math.abs((await handle.boundingBox()).x - title.x) < 2);
 
     const pipeline = page.getByRole("heading", { name: "How it works", exact: true });
     const textStart = () => pipeline.evaluate(node => {
@@ -226,15 +231,22 @@ async function validateDesktopPreview(url) {
     const floating = page.locator(".preview-window.is-floating");
     const floatedBox = await floating.boundingBox();
     assert.ok(await textStart() > floatedBox.x + floatedBox.width, "the heading reflows beside the window");
-    const floatedTitle = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    const floatedTitle = await handle.boundingBox();
     const grabX = floatedTitle.x + 10;
     const grabY = floatedTitle.y + 10;
     const edgeX = textRight + 8 + grabX - floatedBox.x;
     await page.mouse.move(grabX, grabY);
     await page.mouse.down();
+    const paint = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await page.mouse.move(edgeX - 60, grabY);
+    await paint();
+    const stableTextX = await textStart();
+    await page.mouse.move(edgeX - 66, grabY);
+    await paint();
+    assert.ok(Math.abs(await textStart() - stableTextX) <= 1, "text keeps its placement while the window moves away");
     for (const offset of [-3, 3, -3, 3, -3, 3]) {
       await page.mouse.move(edgeX + offset, grabY);
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await paint();
       assert.equal(await pipeline.getAttribute("data-preview-avoid"), "wrap",
         "small pointer movement at the edge should not make text flicker between positions");
       assert.ok(Math.abs((await floating.boundingBox()).x - (edgeX + offset - grabX + floatedBox.x)) < 2,
@@ -245,7 +257,7 @@ async function validateDesktopPreview(url) {
       await page.screenshot({ path: "target/ui-qa/polar-preview-floating.png" });
     }
 
-    await frame.getByRole("button", { name: "Move preview window" }).press("ArrowUp");
+    await handle.press("ArrowUp");
     assert.ok((await floating.boundingBox()).y <= floatedBox.y - 20);
     const grip = await frame.locator('[data-resize-direction="SouthEast"]').boundingBox();
     await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -253,14 +265,19 @@ async function validateDesktopPreview(url) {
     await page.mouse.move(grip.x + grip.width / 2 + 48, grip.y + grip.height / 2, { steps: 8 });
     await page.mouse.up();
     assert.ok((await floating.boundingBox()).width >= floatedBox.width + 40);
-    const position = page.getByRole("combobox", { name: "Move preview window" });
-    await position.selectOption("bottom-right");
+    const dragToCorner = async () => {
+      const { x, y } = await handle.boundingBox();
+      await page.mouse.move(x + 10, y + 10);
+      await page.mouse.down();
+      await page.mouse.move(1438, 898, { steps: 12 });
+      await page.mouse.up();
+    };
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install();
+    await dragToCorner();
     const corner = await floating.boundingBox();
     assert.ok(corner.x + corner.width >= 1439 && corner.y + corner.height >= 899);
     assert.equal(await page.getByRole("button", { name: "Return preview here" }).count(), 0);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.clock.install();
-    await position.selectOption("bottom-right");
     await page.clock.fastForward(18_000);
     await frame.getByLabel("Stream name").press("End");
     await page.clock.fastForward(19_000);
@@ -282,7 +299,7 @@ async function validateDesktopPreview(url) {
     assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await position.selectOption("bottom-right");
+    await dragToCorner();
     const scrollBeforeReturn = await page.evaluate(() => {
       window.scrollTo(0, document.querySelector("#how-it-works").offsetTop);
       return window.scrollY;
@@ -324,25 +341,28 @@ async function validateDesktopPreview(url) {
     await page.close();
   }
 
-  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const phone = await browser.newPage({ viewport: { width: 320, height: 780 }, isMobile: true, hasTouch: true });
   try {
     await phone.goto(url);
-    const title = phone.frameLocator('iframe[title="Polar Stream Mini Mock"]')
-      .getByRole("button", { name: "Move preview window" });
-    await title.scrollIntoViewIfNeeded();
-    const box = await title.boundingBox();
+    const frame = phone.frameLocator('iframe[title="Polar Stream Mini Mock"]');
+    const header = frame.locator(".node-surface > header");
+    await header.scrollIntoViewIfNeeded();
+    const box = await header.boundingBox();
+    assert.ok(box.height >= 44, "the touch drag area is at least 44 CSS pixels high");
+    const start = await phone.locator(".preview-window").boundingBox();
     const session = await phone.context().newCDPSession(phone);
-    const x = Math.round(box.x + 12);
-    const y = Math.round(box.y + 14);
+    const x = Math.round(box.x + 10);
+    const y = Math.round(box.y + box.height - 4);
     await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 100 }] });
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const floated = phone.locator(".preview-window.is-floating");
     await floated.waitFor();
-    assert.ok((await title.boundingBox()).y <= box.y - 70);
+    assert.ok((await header.boundingBox()).y <= box.y - 70);
     const bounds = await floated.boundingBox();
+    assert.ok(Math.abs(bounds.width - start.width) < 1, "moving the window preserves its width");
     const nav = await phone.locator(".sidebar nav").boundingBox();
-    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= nav.y + 1);
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 320 && bounds.y + bounds.height <= nav.y + 1);
     await assertPageFit(phone, "floating desktop preview on a touch phone");
     if (process.env.POLAR_DOCS_SCREENSHOT) {
       await phone.screenshot({ path: "target/ui-qa/polar-preview-phone.png" });

@@ -150,14 +150,11 @@
     const title = document.querySelector(".node-title");
     const menu = document.querySelector("#context-menu");
     title.tabIndex = 0;
-    title.setAttribute("role", "button");
+    title.setAttribute("role", "group");
     title.setAttribute("aria-label", "Move preview window");
     title.setAttribute("aria-description", "Use the arrow keys to move or Home to return to the preview area.");
     title.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight Home");
     title.title = "Drag to move";
-    title.addEventListener("click", event => {
-      if (event.detail === 0) notify("position-control");
-    });
     title.addEventListener("keydown", event => {
       const step = event.shiftKey ? 100 : 24;
       const movement = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
@@ -166,8 +163,6 @@
         notify("nudge", { dx, dy });
       } else if (event.key === "Home") {
         notify("dock");
-      } else if (event.key === "Enter" || event.key === " ") {
-        notify("position-control");
       } else {
         return;
       }

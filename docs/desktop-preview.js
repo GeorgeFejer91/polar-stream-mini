@@ -2,9 +2,7 @@ import { measureLineStats, prepareWithSegments } from "./pretext/layout.js";
 
 const home = document.querySelector(".preview-home");
 const reopen = document.querySelector(".preview-reopen");
-const controls = document.querySelector(".preview-controls");
-const positionControl = controls.querySelector("select");
-const minimized = controls.querySelector(".preview-minimized");
+const minimized = document.querySelector(".preview-minimized");
 const main = document.querySelector("main");
 const nav = document.querySelector(".sidebar nav");
 const windows = new Set();
@@ -62,8 +60,8 @@ function translation(x, y) {
 function floatWindow(item, box, bounds = viewportBounds()) {
   const spaceX = bounds.right - bounds.left;
   const spaceY = bounds.bottom - bounds.top;
-  const width = clamp(box.width, Math.min(320, spaceX), spaceX);
-  const height = clamp(box.height, Math.min(320, spaceY), spaceY);
+  const width = Math.min(box.width, spaceX);
+  const height = Math.min(box.height, spaceY);
   const x = clamp(box.x, bounds.left, bounds.right - width);
   const y = clamp(box.y, bounds.top, bounds.bottom - height);
   const previous = item.position;
@@ -129,19 +127,13 @@ function focusTitle(item) {
 function raiseWindow(item) {
   if (active !== item) item.element.style.zIndex = ++layer;
   active = item;
-  controls.hidden = false;
-  positionControl.hidden = false;
 }
 
 function nextWindow() {
   const item = [...windows].filter(candidate => !candidate.element.hidden)
     .sort((a, b) => Number(b.element.style.zIndex) - Number(a.element.style.zIndex))[0];
   if (item) raiseWindow(item);
-  else {
-    active = null;
-    controls.hidden = minimized.childElementCount === 0;
-  }
-  positionControl.hidden = !item;
+  else active = null;
 }
 
 function openWindow(mode, isPrimary = false, focus = false) {
@@ -201,13 +193,20 @@ function handleWindowEvent(item, event) {
       scheduleReturn(item);
       break;
     case "drag-move":
-      if (item.drag) dragWindow(item, event.dx, event.dy);
+      if (item.drag) {
+        item.drag.point = event;
+        scheduleAvoidance();
+      }
       break;
-    case "drag-end":
+    case "drag-end": {
+      applyDrag(item);
+      const height = item.drag?.fitHeight;
       item.drag = null;
+      if (height) fitWindow(item, height);
       scheduleReturn(item);
       scheduleAvoidance();
       break;
+    }
     case "nudge": {
       raiseWindow(item);
       const box = windowBox(item.element);
@@ -217,13 +216,9 @@ function handleWindowEvent(item, event) {
     case "dock":
       dockWindow(item);
       break;
-    case "position-control":
-      raiseWindow(item);
-      positionControl.focus();
-      break;
     case "fit":
-      if (item.position && !item.returning) floatWindow(item, { ...item.position, height: event.height });
-      else home.style.setProperty("--preview-height", `${event.height}px`);
+      if (item.drag) item.drag.fitHeight = event.height;
+      else fitWindow(item, event.height);
       break;
     case "minimize":
       minimizeWindow(item);
@@ -254,7 +249,15 @@ function handleWindowEvent(item, event) {
   }
 }
 
-function dragWindow(item, dx, dy) {
+function fitWindow(item, height) {
+  if (item.position && !item.returning) floatWindow(item, { ...item.position, height });
+  else home.style.setProperty("--preview-height", `${height}px`);
+}
+
+function applyDrag(item) {
+  if (!item.drag?.point) return;
+  const { dx, dy } = item.drag.point;
+  item.drag.point = null;
   const { x, y, width, height, direction, bounds } = item.drag;
   if (!item.position && Math.hypot(dx, dy) < 3) return;
   if (!direction) {
@@ -265,8 +268,8 @@ function dragWindow(item, dx, dy) {
   const east = direction.includes("East");
   const north = direction.includes("North");
   const south = direction.includes("South");
-  const minWidth = Math.min(320, bounds.right - bounds.left);
-  const minHeight = Math.min(320, bounds.bottom - bounds.top);
+  const minWidth = Math.min(width, 320, bounds.right - bounds.left);
+  const minHeight = Math.min(height, 320, bounds.bottom - bounds.top);
   const left = west ? clamp(x + dx, bounds.left, x + width - minWidth) : x;
   const right = east ? clamp(x + width + dx, x + minWidth, bounds.right) : x + width;
   const top = north ? clamp(y + dy, bounds.top, y + height - minHeight) : y;
@@ -275,8 +278,13 @@ function dragWindow(item, dx, dy) {
 }
 
 function scheduleAvoidance() {
-  if (avoidanceFrame || (!displaced.size && !visibleWindows().length && !minimized.childElementCount)) return;
-  avoidanceFrame = requestAnimationFrame(avoidCopy);
+  if (avoidanceFrame || (!displaced.size && !minimized.childElementCount
+    && ![...windows].some(item => !item.element.hidden && (item.position || item.drag?.point)))) return;
+  avoidanceFrame = requestAnimationFrame(() => {
+    for (const item of windows) applyDrag(item);
+    avoidCopy();
+    avoidanceFrame = 0;
+  });
 }
 
 function intersects(a, b) {
@@ -317,12 +325,18 @@ function textPlacement(node, box, obstructions, previous) {
   const previousStart = previous?.span ? previous.span[0] - previous.box.left + box.left : null;
   spans.sort(([a, b], [c, d]) => (previousStart === null ? 0
     : Math.abs(a - previousStart) - Math.abs(c - previousStart)) || (d - c) - (b - a));
-  return spans.find(([left, right]) => {
+  const fits = ([left, right]) => {
     const width = right - left - 3;
     if (width < Math.min(96, box.width) || !lineHeight) return false;
     const stats = measureLineStats(entry.text, width);
     return stats.lineCount * lineHeight <= box.height + 0.5 && stats.maxLineWidth <= width;
-  });
+  };
+  // Leave room for small pointer movements before measuring another text layout.
+  const bufferedSpans = spans.map(([left, right]) => [
+    left === box.left ? left : left + 12,
+    right === box.right ? right : right - 12,
+  ]);
+  return bufferedSpans.find(fits) || spans.find(fits);
 }
 
 function restoreCopy(node) {
@@ -332,7 +346,6 @@ function restoreCopy(node) {
 }
 
 function avoidCopy() {
-  avoidanceFrame = 0;
   const elements = visibleWindows().map(item => item.element);
   if (minimized.childElementCount) elements.push(minimized);
   const obstacles = elements.map(element => {
@@ -360,10 +373,14 @@ function avoidCopy() {
       top: line.top + box.top - previous.box.top, bottom: line.bottom + box.top - previous.box.top,
     })) : visibleTextBoxes(node);
     const overlaps = zones => lines.some(line => zones.some(obstacle => intersects(line, obstacle)));
-    if (!overlaps(obstructions)) {
-      if (previous && !overlaps(leaveZones)) restore.push(node);
+    const offset = previous ? box.left - previous.box.left : 0;
+    const placementCovered = previous?.span && obstructions.some(obstacle =>
+      obstacle.right > previous.span[0] + offset && obstacle.left < previous.span[1] + offset);
+    if (!overlaps(obstructions) && (!previous || !overlaps(leaveZones))) {
+      if (previous) restore.push(node);
       continue;
     }
+    if (previous?.span && !placementCovered) continue;
     if (dragging && previous && !previous.span) continue;
     const span = textPlacement(node, box, obstructions, previous);
     placements.push({ node, box, span, obstructions, lines, text: node.textContent });
@@ -390,25 +407,12 @@ function avoidCopy() {
   }
 }
 
-positionControl.addEventListener("change", () => {
-  const value = positionControl.value;
-  positionControl.value = "";
-  if (!active) return;
-  interruptReturn(active);
-  const bounds = viewportBounds();
-  const box = windowBox(active.element);
-  const right = bounds.right - box.width;
-  const bottom = bounds.bottom - box.height;
-  const x = value.endsWith("left") ? bounds.left : value.endsWith("right") ? right : (bounds.left + right) / 2;
-  const y = value.startsWith("top") ? bounds.top : value.startsWith("bottom") ? bottom : (bounds.top + bottom) / 2;
-  floatWindow(active, { ...box, x, y }, bounds);
-});
 reopen.addEventListener("click", () => {
   reopen.hidden = true;
   openWindow("mock", true, true);
 });
 main.addEventListener("focusin", event => {
-  if (home.contains(event.target) || controls.contains(event.target)) return;
+  if (home.contains(event.target) || minimized.contains(event.target)) return;
   const box = event.target.getBoundingClientRect();
   for (const item of visibleWindows()) {
     if (event.target.closest("[data-preview-avoid]") || intersects(box, item.element.getBoundingClientRect())) {
