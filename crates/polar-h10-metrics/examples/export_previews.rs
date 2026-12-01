@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, env, fs};
 
 use polar_h10_core::AccSample;
 use polar_h10_metrics::{
-    METRIC_CATALOG, MetricEngine, MetricSample, MetricSelection, TimedAccBatch,
+    METRIC_CATALOG, MetricDefinition, MetricEngine, MetricSample, MetricSelection, TimedAccBatch,
 };
 use serde::Serialize;
 
@@ -20,19 +20,7 @@ fn record(traces: &mut Traces, id: &'static str, time: f64, value: f32) {
         "raw_ecg" => (300.0, 306.0, 0.0),
         "raw_acc_x" | "raw_acc_y" | "raw_acc_z" | "acc_magnitude" => (300.0, 320.0, 0.049),
         "heart_rate" | "rr_interval" => (300.0, 324.0, 0.0),
-        "adr_pca_calibration"
-        | "adr_pca_valid"
-        | "adr_axis_difference_valid"
-        | "adr_moving_average_valid" => (0.0, 24.0, 0.049),
-        "adr_axis_difference_event" | "adr_axis_difference_rate" => (270.0, 350.0, 0.0),
-        "adr_dynamics_quality" => (55.0, 350.0, 0.0),
-        _ if id.starts_with("adr_interval_")
-            || id.starts_with("adr_amplitude_")
-            || id == "adr_pca_rate" =>
-        {
-            (200.0, 350.0, 0.0)
-        }
-        _ if id.starts_with("adr_") => (300.0, 320.0, 0.049),
+        "adr_pca_waveform" => (300.0, 320.0, 0.049),
         _ if id.starts_with("ecg_") => (300.0, 324.0, 0.049),
         _ => (210.0, 350.0, 0.0),
     };
@@ -43,16 +31,6 @@ fn record(traces: &mut Traces, id: &'static str, time: f64, value: f32) {
         seconds: end - start,
         samples: Vec::new(),
     });
-    // This outlet repeats a rolling count every batch. The step chart
-    // only needs the timestamps at which that count changes.
-    if id == "adr_axis_difference_rate"
-        && trace
-            .samples
-            .last()
-            .is_some_and(|(_, previous)| *previous == value)
-    {
-        return;
-    }
     let relative = time - start;
     if trace
         .samples
@@ -94,7 +72,10 @@ fn main() {
             .collect();
     let mut traces = Traces::new();
     let mut engine = MetricEngine::with_selection(MetricSelection::from_ids(
-        METRIC_CATALOG.iter().map(|metric| metric.id),
+        METRIC_CATALOG
+            .iter()
+            .filter(|metric| metric.is_polar_mini_output())
+            .map(|metric| metric.id),
     ));
     let mut next_beat = 0.0;
     for tick in 0..35_001_u64 {
@@ -148,10 +129,16 @@ fn main() {
         }
     }
 
-    for metric in METRIC_CATALOG.iter().filter(|metric| {
-        !matches!(metric.id, "raw_acc" | "raw_force")
-            && !matches!(metric.category, "Pedometer" | "Vernier")
-    }) {
+    traces.retain(|id, _| {
+        id.starts_with("raw_acc_")
+            || MetricDefinition::for_id(id).is_some_and(|metric| metric.is_polar_mini_output())
+    });
+    for metric in METRIC_CATALOG
+        .iter()
+        .copied()
+        .filter(MetricDefinition::is_polar_mini_output)
+        .filter(|metric| metric.id != "raw_acc")
+    {
         assert!(
             traces
                 .get(metric.id)

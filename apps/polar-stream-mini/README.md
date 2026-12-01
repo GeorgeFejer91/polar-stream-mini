@@ -5,21 +5,16 @@ compact transparent-shell window with its own install, settings, and process.
 
 - Raw ECG, raw accelerometer, heart rate, and RR intervals start checked.
   The mini window lets the operator uncheck them.
-- A fresh installation selects **Chest Motion**, **Chest Motion DT**, and
-  **Flowborne** (breath phase), plus the three required PCA/Phan quality and
-  validity companions. All-in-one and other derived metrics start off. Saved
-  selections continue to take precedence on later launches and upgrades.
-- Other outputs: Polar metrics including Excite-O-Meter and four continuous
-  accelerometer-derived respiration (ADR) candidates: signed PCA projection,
-  Flowborne-style moving-average difference, signed Phan-window difference,
-  and the original rectified Phan score. Readiness/quality companions are added
-  with each candidate. Phase, rate, and dynamics remain separate metrics.
-  See [the chest-motion reference](https://georgefejer91.github.io/polar-stream-mini/#breathing).
+- All-in-one and optional metrics start off. The ACC-derived choices are
+  **3D acceleration magnitude** and **Chest Motion**, a calibrated motion
+  projection with bundled PCA quality and readiness channels. Comparison
+  of Chest Motion against a respiratory reference is pending.
+  Upgrades drop retired ACC outputs from saved selections and retain supported
+  selections. See [the chest-motion reference](https://georgefejer91.github.io/polar-stream-mini/#breathing).
 - Checking a realtime metric saves it as a default for future launches and
-  applies it to its individual LSL outlet. **Use study defaults** explicitly
-  restores the four direct signals, the two study-compatible waveforms, Flowborne
-  and required companions, and turns All-in-one off. **Add more metrics** opens the full Polar Mini selection
-  catalog over the current window.
+  applies it to its individual LSL outlet. **Restore defaults** selects the
+  four direct signals and turns All-in-one off. **Add more metrics** opens the
+  Polar Mini selection catalog over the current window.
 - Resize the applet from any edge or corner. Control groups, spacing, and type
   expand or compress with both dimensions without a main-window scrollbar.
   Click an overlong status value, or focus it and press Enter, to read its full
@@ -48,9 +43,9 @@ compact transparent-shell window with its own install, settings, and process.
   Its 130 Hz ECG replays a bundled, 60-minute NeuroKit2 ECGSYN recording and
   loops after one hour. Its 200 Hz raw ACC approximates a 4-second inhale,
   4-second hold, 4-second exhale, and 4-second hold cycle; HR/RR and derived
-  metrics remain synthetic. Mock mode starts with the same minimal study
+  metrics remain synthetic. Mock mode starts with the same direct-signal
   selection as a fresh installation. All mock outputs use
-  real LSL publication; its PID-suffixed stream name and settings are
+  real LSL publication, with a PID-suffixed stream name and settings that are
   session-only. Regenerate the ECG fixture with
   `python scripts/generate_polar_mini_mock_ecg.py` and NeuroKit2 0.2.13.
 - Without a connected H10, the regular app does not publish invented sensor

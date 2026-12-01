@@ -1,10 +1,6 @@
 import { makePreview } from "./previews.js";
 import { metricReferences, references } from "./references.js";
 
-const defaultIds = new Set([
-  "raw_ecg", "raw_acc", "heart_rate", "rr_interval", "adr_pca_waveform",
-  "adr_axis_mean_difference", "adr_moving_average_phase", "signal_status",
-]);
 const directIds = new Set(["raw_ecg", "raw_acc", "heart_rate", "rr_interval"]);
 const outputs = [...window.PolarMetricCatalog, {
   id: "signal_status", label: "Link events", plotLabel: "signal_state", streamSuffix: "Link", unit: "code", category: "Recording",
@@ -49,7 +45,7 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
   item.tabIndex = -1;
   item.append(entry.author + " (" + entry.year + "). ");
   if (entry.work) {
-    item.append(entry.title + (entry.title.endsWith("?") ? " " : ". "), entry.issue.startsWith(" (pp.") || id === "fejer" ? "In " : "", element("cite", entry.work), entry.issue + ". ");
+    item.append(entry.title + (entry.title.endsWith("?") ? " " : ". "), entry.issue.startsWith(" (pp.") ? "In " : "", element("cite", entry.work), entry.issue + ". ");
   } else {
     item.append(element("cite", entry.title), ". ");
   }
@@ -62,7 +58,7 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
 
 function groupName(metric) {
   if (directIds.has(metric.id)) return "H10 signals";
-  if (metric.id === "acc_magnitude") return "Motion";
+  if (metric.id === "acc_magnitude" || metric.id === "adr_pca_waveform") return "Motion";
   return metric.category;
 }
 
@@ -73,12 +69,12 @@ for (const metric of outputs) {
   groups.get(name).push(metric);
 }
 const groupOrder = ["H10 signals", "ECG features", "Heart rate", "HRV & relaxation", "Coherence",
-  "Motion", "Breathing", "Breathing dynamics", "Excitation (experimental)", "Recording"];
+  "Motion", "Excitation (experimental)", "Recording"];
 const rowsByGroup = [];
 for (const name of groupOrder) {
   const metrics = groups.get(name);
   const group = element("div", "", "metric-group");
-  if (name === "Breathing") group.id = "breathing";
+  if (name === "Motion") group.id = "breathing";
   group.append(element("h3", name));
   family.add(new Option(name, name));
 
@@ -95,12 +91,11 @@ for (const name of groupOrder) {
     const metadata = element("p", "", "metric-meta");
     const unit = metric.id === "all_in_one" ? "mixed units" : metric.unit;
     metadata.append(element("code", "Polar_" + metric.streamSuffix), " · " + unit);
-    if (defaultIds.has(metric.id)) metadata.append(" · Default");
+    if (directIds.has(metric.id) || metric.id === "signal_status") metadata.append(" · Default");
     const description = element("p", metric.explainer, "metric-description");
     if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 sends samples at 130 Hz, showing the P wave, QRS complex and T wave in the simulated trace.";
     if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
-    if (metric.id === "adr_pca_waveform") description.append(" The outlet bundles PCA quality and validity.");
-    if (metric.id === "adr_axis_mean_difference") description.append(" The outlet bundles detrending validity, PCA validity and PCA quality.");
+    if (metric.id === "adr_pca_waveform") description.append(" The outlet includes PCA quality and readiness flags.");
     description.append(citations(element("span"), metricReferences(metric)));
     copy.append(header, metadata, description);
     body.append(copy, makePreview(metric));

@@ -35,8 +35,12 @@ Source baseline is Polar-Mini-Stream at
 standalone release is `v0.6.12`, with the same bundle identifier
 `dev.georgefejer.polarstreammini`, saved settings, source identities, sample
 rates and output contracts. The desktop metric guide opens this project's
-Pages reference. Derived respiratory and activation outputs retain their
-research-only interpretation limits.
+Pages reference. The current Mini output policy exposes raw XYZ acceleration,
+optional acceleration magnitude, and one optional PCA Chest Motion waveform
+with bundled processing diagnostics. Mini omits ACC-derived respiratory phase,
+rate, event, and dynamics outputs pending reference validation. The app drops
+retired selections when reading preferences and defaults to the four direct
+signals. The shared metric engine retains the research implementations.
 
 ## Acceptance and release evidence
 

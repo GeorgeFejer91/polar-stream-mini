@@ -28,9 +28,8 @@ pub struct MetricCitation {
     pub url: &'static str,
 }
 
-/// Controls which built-in metrics may be selected in a new release-facing
-/// configuration. Compatibility also covers mini-only metrics: both remain
-/// executable without entering the main controller's release picker.
+/// Controls which built-in metrics may be selected in shared release-facing
+/// configurations. Polar Stream Mini applies its own output policy.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MetricSelectionTier {
@@ -73,14 +72,6 @@ pub fn adr_companion_ids(id: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
-
-/// Selectable only by Polar Mini; the main/browser release catalog is unchanged.
-pub const POLAR_MINI_ONLY_IDS: &[&str] = &[
-    "adr_axis_difference_event",
-    "adr_axis_difference_rate",
-    "adr_moving_average_phase",
-    "adr_moving_average_difference",
-];
 
 /// Returns the selection tier for the current metric catalog.
 pub fn metric_selection_tier(id: &str) -> MetricSelectionTier {
@@ -126,6 +117,14 @@ pub struct MetricFormulaDefinition {
 impl MetricDefinition {
     pub fn for_id(id: &str) -> Option<Self> {
         metric_definition(id)
+    }
+
+    /// Polar Stream Mini exposes only the chest-motion trace from the ADR family.
+    pub fn is_polar_mini_output(&self) -> bool {
+        self.id == "adr_pca_waveform"
+            || (!self.id.starts_with("adr_")
+                && self.id != "raw_force"
+                && !matches!(self.category, "Pedometer" | "Vernier"))
     }
 
     pub fn suffix(self) -> &'static str {
@@ -976,11 +975,11 @@ pub const METRIC_CATALOG: &[MetricDefinition] = &[
         "Signed principal-axis chest-motion projection",
         "g",
         "Breathing",
-        "This continuous curve is a smoothed projection of selected accelerometer axes, not lung volume or airflow. It can preserve timing for exploratory breath-rate analysis, but this H10-specific estimate is unvalidated and is strongly confounded by movement, posture, strap placement and axis choice.",
-        "unvalidated experimental estimate",
+        "This smoothed projection shows acceleration along a calibrated chest-motion axis. Movement, posture, strap placement and axis choice affect the trace. Its agreement with a respiratory reference has yet to be established.",
+        "experimental motion signal",
         BREATH_ACC,
         BREATH_ACC_URL,
-        "acc breath respiration magnitude waveform projection experimental",
+        "acc acceleration chest movement waveform projection experimental",
         false,
         false,
         1,

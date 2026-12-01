@@ -229,8 +229,8 @@ function render() {
     lastPaint = now;
   }
   if (now - lastMetrics >= 125) {
-    const phase = signal.direction === 1 ? 'Inhale' : signal.direction === -1 ? 'Exhale' : 'Still / uncertain';
-    const heading = guide?.text || (motion && available ? 'Movement detected' : ready ? phase
+    const direction = signal.direction === 1 ? 'Rising signal' : signal.direction === -1 ? 'Falling signal' : 'Still / uncertain';
+    const heading = guide?.text || (motion && available ? 'Movement detected' : ready ? direction
       : available ? 'Ready to calibrate' : source ? 'Waiting for packets' : 'Waiting for input');
     const oldHeading = byId('phase').textContent;
     write(byId('phase'), heading);
@@ -359,9 +359,9 @@ for (const button of document.querySelectorAll('input[name="mode"]')) {
     mode = button.value;
     driver.value = amount;
     driver.stop(performance.now());
-    write(byId('mode-label'), mode === 'phase' ? 'Phase' : 'Waveform');
+    write(byId('mode-label'), mode === 'phase' ? 'Direction' : 'Waveform');
     write(byId('mode-help'), mode === 'phase'
-      ? 'Inhale expands the circle at a fixed rate. Exhale contracts it at a fixed rate.'
+      ? 'A rising signal expands the circle at a fixed rate. A falling signal contracts it.'
       : 'Radius follows the calibrated acceleration waveform.');
     controls();
     schedule();

@@ -11,12 +11,8 @@ function svgElement(name, properties = {}) {
 }
 
 const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
-const lineIds = new Set([
-  "raw_ecg", "raw_acc", "acc_magnitude", "adr_pca_waveform", "adr_axis_mean_difference",
-  "adr_axis_difference_magnitude", "adr_moving_average_difference", "adr_pca_relative_amplitude",
-  "adr_pca_quality", "adr_pca_calibration",
-]);
-const eventIds = new Set(["adr_axis_difference_event", "signal_status", "all_in_one"]);
+const lineIds = new Set(["raw_ecg", "raw_acc", "acc_magnitude", "adr_pca_waveform"]);
+const eventIds = new Set(["signal_status", "all_in_one"]);
 
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) entry.target.dataset.visible = String(entry.isIntersecting);

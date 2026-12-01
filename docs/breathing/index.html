@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore Polar H10 acceleration as a live breathing signal with Polar Stream Mini.">
+  <meta name="description" content="Explore live Polar H10 chest acceleration during breathing with Polar Stream Mini.">
   <title>ACC breathing playground · Polar Stream Mini</title>
   <link rel="icon" href="../polar.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./playground.css">
@@ -27,7 +27,7 @@
     </header>
 
     <div class="workspace">
-      <section class="monitor" aria-label="Live breathing monitor">
+      <section class="monitor" aria-label="Live chest-motion monitor">
         <div class="stage" id="stage">
           <div class="stage-top">
             <span id="mode-label">Waveform</span>
@@ -51,7 +51,7 @@
         <section class="plot-panel" aria-labelledby="plot-title">
           <div class="plot-header">
             <h2 id="plot-title">Live waveform</h2>
-            <div class="legend"><span><i></i>Polar estimate</span><span><i></i>Circle radius</span></div>
+            <div class="legend"><span><i></i>ACC waveform</span><span><i></i>Circle radius</span></div>
           </div>
           <canvas id="plot" role="img" aria-label="Last 20 seconds of normalized Polar waveform and circle radius."></canvas>
           <dl class="metrics">
@@ -72,12 +72,12 @@
           <fieldset class="mode-picker">
             <legend class="sr-only">Circle control mode</legend>
             <label><input type="radio" name="mode" value="waveform" checked><span data-fit>Waveform</span></label>
-            <label><input type="radio" name="mode" value="phase"><span data-fit>Phase</span></label>
+            <label><input type="radio" name="mode" value="phase"><span data-fit>Direction</span></label>
           </fieldset>
           <p class="hint" id="mode-help">Radius follows the calibrated acceleration waveform.</p>
           <button type="button" id="calibrate" disabled data-fit>Calibrate · 16 s</button>
           <p class="hint" id="calibration-status" role="status">Follow two inhale and exhale prompts to set direction and range.</p>
-          <label class="check"><input type="checkbox" id="inverted"> Reverse inhale direction</label>
+          <label class="check"><input type="checkbox" id="inverted"> Reverse direction</label>
         </section>
 
         <section class="setting-section">
@@ -92,7 +92,7 @@
           <label class="control">Smoothing time <output id="smoothingMs-out">35 ms</output>
             <input type="range" id="smoothingMs" min="0" max="350" step="5" value="35">
           </label>
-          <label class="control">Phase detector
+          <label class="control">Direction detector
             <select id="classifier">
               <option value="slope">Trailing slope</option>
               <option value="means">Short − long averages</option>
@@ -111,7 +111,7 @@
         </section>
 
         <section class="setting-section">
-          <h2>Phase speed</h2>
+          <h2>Circle speed</h2>
           <label class="control">Full expansion <output id="inhaleSeconds-out">4.00 s</output>
             <input type="range" id="inhaleSeconds" min="0.5" max="10" step="0.25" value="4">
           </label>

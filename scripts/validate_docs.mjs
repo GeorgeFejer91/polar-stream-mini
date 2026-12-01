@@ -19,6 +19,7 @@ try {
   assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
 
   const expected = await page.evaluate(() => window.PolarMetricCatalog.map(metric => "metric-" + metric.id));
+  assert.deepEqual(expected.filter(id => id.startsWith("metric-adr_")), ["metric-adr_pca_waveform"]);
   expected.push("metric-signal_status", "metric-all_in_one");
   const coverage = await page.locator(".metric").evaluateAll(rows => rows.map(row => ({
     id: row.id,
@@ -79,8 +80,8 @@ try {
   await page.waitForFunction(previous => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).transform !== previous, firstTransform);
   assert.equal(await page.locator("#metric-signal_status .signal").getAttribute("data-mode"), "events");
   assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
-  assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");
-  assert.equal(await page.locator("#metric-adr_interval_mse .trace-track").evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+  assert.equal(await page.locator("#metric-adr_pca_waveform .signal").getAttribute("data-mode"), "line");
+  assert.equal(await page.locator("#metric-heart_rate .signal").getAttribute("data-mode"), "step");
   const pause = page.getByRole("button", { name: "Pause previews" });
   await pause.focus();
   await page.keyboard.press("Space");
@@ -102,8 +103,9 @@ try {
   await search.fill("not a metric");
   assert.match(await page.getByRole("status").textContent(), /No outputs match/);
   await search.clear();
-  await page.getByLabel("Signal family").selectOption("Breathing");
-  assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Breathing"]);
+  await page.getByLabel("Signal family").selectOption("Motion");
+  assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Motion"]);
+  assert.deepEqual(await page.locator(".metric:visible h4").allTextContents(), ["3D acceleration magnitude", "Chest Motion"]);
   await page.getByLabel("Signal family").selectOption("");
   assert.ok(await page.getByRole("link", { name: "Download for Windows" }).getAttribute("href")
     .then(href => href.includes("polar-stream-mini/releases/download/") && href.endsWith("_x64-setup.exe")));
@@ -192,12 +194,15 @@ async function validateDesktopPreview(url) {
 
     await frame.getByRole("button", { name: /Add more metrics/ }).click();
     const metrics = frame.getByRole("dialog");
+    const chestMotion = metrics.locator('input[value="adr_pca_waveform"]');
+    assert.equal(await chestMotion.isChecked(), false);
+    assert.equal(await metrics.locator('input[value^="adr_"]').count(), 1);
     await metrics.locator('input[value="rmssd"]').check();
     await page.keyboard.press("Escape");
     assert.equal(await metrics.isVisible(), false);
     assert.equal(await frame.locator("#signal-list").getByText("RMSSD", { exact: true }).isVisible(), true);
     await frame.getByRole("checkbox", { name: "All-in-one" }).check();
-    await frame.locator("#lsl-status").filter({ hasText: /Publishing 10 LSL streams/ }).waitFor();
+    await frame.locator("#lsl-status").filter({ hasText: /Publishing 7 LSL streams/ }).waitFor();
     await frame.getByRole("button", { name: "Toggle theme" }).click();
     assert.equal(await frame.locator("html").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator('iframe[title="Polar Stream Mini Mock"]')
@@ -394,8 +399,8 @@ async function validatePlayground(url) {
     await playground.getByRole("button", { name: "Try simulation" }).click();
     await playground.waitForFunction(() => document.querySelector("#wave-value").textContent !== "—");
     assert.equal(await playground.locator("#mode-label").textContent(), "Waveform");
-    await playground.getByRole("radio", { name: "Phase", exact: true }).check();
-    assert.equal(await playground.locator("#mode-label").textContent(), "Phase");
+    await playground.getByRole("radio", { name: "Direction", exact: true }).check();
+    assert.equal(await playground.locator("#mode-label").textContent(), "Direction");
     await playground.getByRole("button", { name: "Center radius" }).click();
     const pause = playground.getByRole("button", { name: "Pause circle" });
     await pause.focus();

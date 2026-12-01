@@ -13,8 +13,7 @@ use polar_h10_core::AccSample;
 use polar_h10_input::{InputEvent as PolarInputEvent, InputSessionPool as PolarInputSessionPool};
 use polar_h10_metrics::{
     METRIC_CATALOG, MetricDefinition, MetricEngine, MetricSample, MetricSelection,
-    MetricSelectionTier, POLAR_MINI_ONLY_IDS, TimedAccBatch, VernierBreathingProcessor,
-    adr_companion_ids, metric_selection_tier,
+    MetricSelectionTier, TimedAccBatch, VernierBreathingProcessor, metric_selection_tier,
 };
 use polar_h10_output::{
     MetricValue, OutputConfig, OutputRouter, VernierMiniSelection, VernierStreamSchema,
@@ -36,11 +35,6 @@ const MINI_SLOT: &str = "mini-node";
 const PREFERENCE_SCHEMA: &str = "polar.stream.mini.preferences.v1";
 const LIVE_RECONFIGURED_MESSAGE: &str = "Saved and applied to the active LSL outlets.";
 const POLAR_DIRECT_OUTPUTS: &[&str] = &["raw_ecg", "raw_acc", "heart_rate", "rr_interval"];
-const POLAR_STUDY_METRICS: &[&str] = &[
-    "adr_pca_waveform",
-    "adr_axis_mean_difference",
-    "adr_moving_average_phase",
-];
 const VERNIER_FORCE_OUTPUT: &str = "raw_force";
 const VERNIER_OUTPUT_IDS: [&str; 8] = [
     "rawVernier",
@@ -879,7 +873,7 @@ impl MiniMetricOption {
             detail: metric.detail,
             unit: metric.unit,
             category: metric.category,
-            default_included: default_polar_outputs().iter().any(|id| id == metric.id),
+            default_included: direct,
             direct,
             release_tier: metric_selection_tier(metric.id),
         }
@@ -2651,15 +2645,7 @@ fn polar_metric_options() -> Vec<MiniMetricOption> {
     METRIC_CATALOG
         .iter()
         .copied()
-        .filter(|metric| {
-            metric.id != VERNIER_FORCE_OUTPUT && !matches!(metric.category, "Pedometer" | "Vernier")
-        })
-        .filter(|metric| {
-            POLAR_DIRECT_OUTPUTS.contains(&metric.id)
-                || metric_selection_tier(metric.id) == MetricSelectionTier::Release
-                || POLAR_MINI_ONLY_IDS.contains(&metric.id)
-                || matches!(metric.category, "Breathing" | "Breathing dynamics")
-        })
+        .filter(MetricDefinition::is_polar_mini_output)
         .map(MiniMetricOption::from_definition)
         .collect()
 }
@@ -2667,49 +2653,20 @@ fn polar_metric_options() -> Vec<MiniMetricOption> {
 fn normalize_polar_outputs(input: Option<Vec<String>>) -> Vec<String> {
     let mut outputs = Vec::new();
     for id in input.unwrap_or_default() {
-        if outputs.iter().any(|known| known == &id) || id == VERNIER_FORCE_OUTPUT {
+        if outputs.contains(&id) {
             continue;
         }
-        if id == "allInOne" {
-            outputs.push(id);
-            continue;
-        }
-        let Some(metric) = MetricDefinition::for_id(&id) else {
-            continue;
-        };
-        if matches!(metric.category, "Pedometer" | "Vernier") {
-            continue;
-        }
-        if POLAR_DIRECT_OUTPUTS.contains(&metric.id)
-            || metric_selection_tier(metric.id) == MetricSelectionTier::Release
-            || POLAR_MINI_ONLY_IDS.contains(&metric.id)
-            || matches!(metric.category, "Breathing" | "Breathing dynamics")
+        if id == "allInOne"
+            || MetricDefinition::for_id(&id).is_some_and(|metric| metric.is_polar_mini_output())
         {
             outputs.push(id);
-        }
-    }
-    for selected in outputs.clone() {
-        for id in if polar_h10_metrics::ADR_WAVEFORM_IDS.contains(&selected.as_str()) {
-            &[][..]
-        } else {
-            adr_companion_ids(&selected)
-        } {
-            if !outputs.iter().any(|selected| selected == id) {
-                outputs.push((*id).into());
-            }
         }
     }
     outputs
 }
 
 fn default_polar_outputs() -> Vec<String> {
-    normalize_polar_outputs(Some(
-        POLAR_DIRECT_OUTPUTS
-            .iter()
-            .chain(POLAR_STUDY_METRICS)
-            .map(|id| (*id).to_string())
-            .collect(),
-    ))
+    POLAR_DIRECT_OUTPUTS.iter().map(|id| (*id).into()).collect()
 }
 
 fn default_vernier_outputs() -> Vec<String> {
@@ -2837,47 +2794,43 @@ mod tests {
     }
 
     #[test]
-    fn acc_breathing_outputs_are_mini_selectable_and_survive_preferences() {
+    fn retired_acc_breathing_outputs_are_excluded_from_the_picker_and_saved_outlets() {
         let options = polar_metric_options();
         assert!(!options.iter().any(|metric| metric.category == "Pedometer"));
+        let acc_options: Vec<_> = options
+            .iter()
+            .filter(|metric| metric.id.starts_with("adr_"))
+            .map(|metric| metric.id)
+            .collect();
+        let saved: MiniPreferencesFile = serde_json::from_str(
+            r#"{"polarOutputs":["raw_acc","adr_pca_waveform","adr_pca_quality","adr_axis_mean_difference","adr_moving_average_phase","adr_interval_mse","adr_amplitude_lzc","vernier_steps","allInOne"]}"#,
+        )
+        .unwrap();
+        let snapshot = MiniPreferencesSnapshot::from_file(MiniAppKind::Polar, saved);
+        assert_eq!(
+            mini_output_config(MiniAppKind::Polar, &snapshot).outputs,
+            ["raw_acc", "adr_pca_waveform"]
+        );
+        assert_eq!(
+            snapshot.polar_outputs,
+            ["raw_acc", "adr_pca_waveform", "allInOne"]
+        );
+        assert_eq!(acc_options, ["adr_pca_waveform"]);
         assert!(
             !options
                 .iter()
                 .any(|metric| metric.id == "vernier_respiration_rate")
         );
-        assert!(normalize_polar_outputs(Some(vec!["vernier_steps".into()])).is_empty());
-        let ids = METRIC_CATALOG
-            .iter()
-            .filter(|metric| matches!(metric.category, "Breathing" | "Breathing dynamics"))
-            .map(|metric| metric.id)
-            .collect::<Vec<_>>();
-        for id in &ids {
-            let option = options.iter().find(|option| option.id == *id).unwrap();
-            assert!(!option.direct);
-        }
-        let outputs = normalize_polar_outputs(Some(ids.iter().map(|id| (*id).into()).collect()));
-        for id in ids {
-            assert!(outputs.iter().any(|selected| selected == id), "{id}");
-        }
-        assert_eq!(normalize_polar_outputs(Some(outputs.clone())), outputs);
     }
 
     #[test]
-    fn fresh_polar_preferences_select_only_study_signals_and_required_companions() {
+    fn fresh_polar_preferences_select_only_direct_signals() {
         let defaults = MiniPreferencesSnapshot::default_for(MiniAppKind::Polar);
         assert_eq!(defaults.output_mode, MiniOutputMode::SeparateStreams);
         assert_eq!(defaults.stream_name, "Polar");
         assert_eq!(
             defaults.polar_outputs,
-            [
-                "raw_ecg",
-                "raw_acc",
-                "heart_rate",
-                "rr_interval",
-                "adr_pca_waveform",
-                "adr_axis_mean_difference",
-                "adr_moving_average_phase",
-            ]
+            ["raw_ecg", "raw_acc", "heart_rate", "rr_interval"]
         );
         let advertised_defaults = polar_metric_options()
             .into_iter()
@@ -3142,9 +3095,7 @@ mod tests {
             );
             let mut initial = state.preferences.snapshot();
             if kind == MiniAppKind::Polar {
-                initial
-                    .polar_outputs
-                    .extend(POLAR_MINI_ONLY_IDS.iter().map(|id| (*id).into()));
+                initial.polar_outputs.push("adr_pca_waveform".into());
                 initial.polar_outputs = normalize_polar_outputs(Some(initial.polar_outputs));
             }
             let session = start_mock_with_snapshot(&state, initial.clone())
@@ -3428,7 +3379,7 @@ mod tests {
     }
 
     #[test]
-    fn polar_mock_uses_the_same_minimal_study_defaults() {
+    fn polar_mock_uses_the_same_direct_signal_defaults() {
         let snapshot = PreferencesStore::mock_from(
             Path::new("missing-polar-mock-preferences.json"),
             MiniAppKind::Polar,

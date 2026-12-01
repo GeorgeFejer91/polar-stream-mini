@@ -27,8 +27,8 @@ pub use breathing::{
 pub use breathing_dynamics::{BreathingDynamicsSnapshot, FeatureSet};
 pub use catalog::{
     ADR_WAVEFORM_IDS, METRIC_CATALOG, MetricCitation, MetricDefinition, MetricFormulaDefinition,
-    MetricSelectionTier, POLAR_MINI_ONLY_IDS, RELEASE_POLAR_RESPIRATION_IDS, adr_companion_ids,
-    metric_citations, metric_definition, metric_formula_definition, metric_selection_tier,
+    MetricSelectionTier, RELEASE_POLAR_RESPIRATION_IDS, adr_companion_ids, metric_citations,
+    metric_definition, metric_formula_definition, metric_selection_tier,
 };
 pub use coherence::CoherenceSnapshot;
 pub use ecg::EcgSnapshot;
