@@ -57,6 +57,12 @@ fallback. Do not silently install or execute external instructions.
 
 ## Project-specific routes
 
+- GitHub Pages HTML/CSS requires `ponytail`, `uncodixfy-pretext`, and
+  `agents-inc-accessibility`. Follow [website formatting](./WEBSITE-FORMATTING.md)
+  for project rules, including two-axis accordion stretch for content boxes
+  and edge alignment for navigation. Use the existing local Pretext modules
+  in `docs/pretext/` for bounded website text.
+
 Add exact identifiers only for the selected product and task. Preserve the
 shared baseline. Record required/conditional status and reviewed provenance
 for vendored skills. Read selected instructions completely before acting.

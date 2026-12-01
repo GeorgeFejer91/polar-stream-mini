@@ -4,7 +4,7 @@
 
 Publish Polar H10 ECG, X/Y/Z acceleration, heart rate, RR intervals, and
 selected derived metrics over LSL from one independent Tauri desktop app.
-Ship a Windows x64 installer and a public single-page signal reference.
+Ship a Windows x64 installer and a public [single-page signal reference](./WEBSITE-FORMATTING.md#one-page-site).
 
 ## Architecture
 

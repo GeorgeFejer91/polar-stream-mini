@@ -25,6 +25,7 @@ the easiest interpretation.
 | Need | Read |
 | --- | --- |
 | Scope, goals, boundaries, architecture, current state | [`PROJECT.md`](./PROJECT.md) |
+| GitHub Pages layout, typography, links, motion, and rendered review | [`WEBSITE-FORMATTING.md`](./WEBSITE-FORMATTING.md) |
 | Which installed skills apply and in what order | [`SKILLS.md`](./SKILLS.md) |
 | Acceptance criteria, commands, gates, evidence limits | [`VERIFICATION.md`](./VERIFICATION.md) |
 | Session loop, updates, Git publication, handoff | [`WORKFLOW.md`](./WORKFLOW.md) |
@@ -45,10 +46,14 @@ leave evidence, blockers, and a concrete next action in that same state owner.
 3. Inspect the existing owner before adding code, files, dependencies, or
    abstractions.
 4. Make the smallest complete change and preserve unrelated work.
-5. Run focused checks, then proportionate integration and publication gates.
-6. Update the narrowest canonical control-plane file when a durable fact
-   changed.
-7. Report evidence, limitations, commit/remote state, and any blocker.
+5. Keep the public guide and assets current with the task. Update the
+   narrowest control-plane file when a durable fact changed.
+6. For every publishable change, run the preflight, publish to GitHub Pages,
+   and visually review the live revision before handoff. Follow
+   [the publication workflow](./WORKFLOW.md#git-checkpoints-and-publication)
+   and [the Pages completion gate](./VERIFICATION.md#pages-completion-gate).
+7. Report the published revision, live URL, visual verification, and any
+   blocker.
 
 ## New-project state
 

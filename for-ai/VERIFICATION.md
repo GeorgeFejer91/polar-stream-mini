@@ -34,6 +34,35 @@ motion.
 The local `npm run validate:docs` also checks the generated preview files
 against the desktop UI and metric selection sources.
 
+## Pages completion gate
+
+Apply this gate for every [publishable task](./WORKFLOW.md#git-checkpoints-and-publication).
+
+1. Before publishing, run `npm run validate:docs` and open rendered desktop and
+   phone screenshots of the changed sections and interactions. Compare them to
+   the applicable [website formatting rules](./WEBSITE-FORMATTING.md).
+2. After integration into `main`, wait for a successful Pages deployment and
+   verify its reported commit includes the task commits. Check the live HTML
+   and changed assets against the deployed source. For updates to cached CSS
+   or JavaScript, check that the served HTML loads the matching asset versions.
+3. Run the existing browser suite with screenshots against the public URL.
+
+   ```powershell
+   $env:POLAR_DOCS_SCREENSHOT = '1'
+   node scripts/validate_docs.mjs https://georgefejer91.github.io/polar-stream-mini/
+   ```
+
+4. Open and inspect the captured live screenshots. Capture any missing views.
+   Review every guide section on desktop and phone, and exercise each changed
+   or affected component in its relevant states and viewport sizes. Apply the
+   [rendered review matrix](./WEBSITE-FORMATTING.md#rendered-review), including
+   alignment, spacing, text fit, focus, motion, and overflow. Automated checks
+   and screenshot capture alone do not establish visual compliance.
+5. Record the live URL, deployed SHA, deployment run, screenshots reviewed,
+   browser and viewport coverage, and any remaining gap. Fix task-related
+   failures and repeat the live checks on the replacement deployment before
+   reporting the task complete.
+
 ## Installer
 
 Use the locked NSIS command in the root README. Inspect the exact installer

@@ -11,9 +11,9 @@
 5. Implement one bounded outcome and verify it proportionately.
 6. Review the diff for accidental scope, secrets, generated output, and stale
    context.
-7. Update the active checklist with evidence, blockers, and the next concrete
-   action. Record observed branch/commit/publication state for the next session.
-   Publish only when the rules below apply.
+7. Complete the publication and live verification steps below.
+8. Update the active checklist with evidence, blockers, and the next concrete
+   action. Record the observed branch, commit, and live deployment.
 
 ## Control-plane update triggers
 
@@ -43,15 +43,21 @@ require explicit authorization before destructive resets or worktree removal.
 - Inspect status and diff before and after edits.
 - Stage explicit paths; never absorb unrelated work to make the tree clean.
 - Keep one coherent concern per commit and checkpoint meaningful milestones.
-- Push completed, verified work only when requested or covered by continuing
-  explicit authorization. Respect the repository's branch/PR policy and keep
-  unrelated local changes out of the commit.
-- Never force-push, rewrite shared history, bypass branch protection, bypass
-  secret scanning, or publish known-broken/private material.
-- If credentials, network, CI, conflicts, ownership, or validation block
-  publication, report the exact blocker and preserve the ready local state.
-- After pushing, verify the remote SHA and applicable CI/deployment. A push by
-  itself is not deployment evidence.
+- The user has granted standing authorization to publish each task's completed,
+  verified public project changes to this repository. Do this before handoff,
+  without a separate publish request. Read-only tasks and work the user
+  explicitly keeps private or local are exempt.
+- Update the guide in `docs/` whenever the task changes public functionality,
+  usage, examples, downloads, or assets. For changes that leave public content
+  current, keep it as-is and still verify the live site after publication.
+- Integrate the task commits into `origin/main` through the repository's normal
+  branch or PR workflow. GitHub Pages publishes from `main:/docs`. Wait for the
+  deployment and complete the [Pages completion gate](./VERIFICATION.md#pages-completion-gate).
+- Never force-push, rewrite shared history, bypass branch protection or secret
+  scanning, or publish unrelated, private, or known-broken material.
+- Fix task-related deployment or UI failures and repeat the checks. If an
+  external blocker prevents completion, report the exact blocker and preserve
+  the verified local work.
 
 ## Self-review
 
@@ -66,5 +72,5 @@ forever.
 - Intended files changed; unrelated work left untouched.
 - Verification run, result, and evidence limitations.
 - `for-ai/` update: yes/no and why.
-- Commit SHA, branch, remote sync, CI/deployment result.
+- Commit SHA, branch, deployment run, live URL, and visual evidence reviewed.
 - Remaining blocker or next smallest product decision.
