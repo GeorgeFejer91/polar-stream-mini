@@ -62,18 +62,18 @@
             <use href="#h10-belt"/>
             <rect class="h10-pod-pulse" mask="url(#h10-pod-whites)" x="143" y="104" width="188" height="83"/>
           </g>
-          <g id="h10-link-and-display">
+          <g id="h10-link">
             <path stroke="var(--muted)" stroke-dasharray="2 5" d="M121 72h17m21 0h19"/>
             <path d="m142 65 13 13-8 6V59l8 7-13 13"/>
-            <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
-            <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119m-111-7h2m5 0h2m5 0h2"/>
-            <path stroke="var(--rule)" stroke-width="1" d="M190 81h105"/>
           </g>
+          <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
+          <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119m-111-7h2m5 0h2m5 0h2"/>
+          <path stroke="var(--rule)" stroke-width="1" d="M190 81h105"/>
           <text x="294" y="61" text-anchor="end" font-size="15" fill="currentColor" stroke="none">72/min</text>
           <path class="h10-trace" pathLength="100" d="M191 81h12q4-6 9 0h4l4 5 5-23 5 32 5-14h6q7-10 15 0h6l4 4 4-18 4 25 4-11h15"/>
         </svg>
         <svg id="h10-breathing" class="h10-transfer h10-breathing" viewBox="0 16 320 112" width="320" height="112" role="img" aria-labelledby="h10-breathing-title">
-          <title id="h10-breathing-title">The Polar H10 chest strap expands and contracts with breathing while a simulated accelerometer trace is drawn in blue.</title>
+          <title id="h10-breathing-title">The Polar H10 expands on inhalation with a blue glow and contracts on exhalation with an orange glow. Three simulated accelerometer traces in milli-g match the sensor axes: X is vertical, Y runs along the strap, and Z points out from the pod face.</title>
           <svg x="3" y="48.4" width="116" height="47.2" viewBox="0 0 344 140" overflow="hidden">
             <defs>
               <image id="h10-breath-frames" class="h10-breath-frames" href="assets/polar-h10-breathing.webp" width="344" height="6860"/>
@@ -84,9 +84,44 @@
             <use href="#h10-breath-frames"/>
             <rect class="h10-breath-glow" mask="url(#h10-breath-pod-whites)" x="98" y="62" width="104" height="52"/>
           </svg>
-          <use href="#h10-link-and-display"/>
-          <text x="294" y="61" text-anchor="end" font-size="15" fill="currentColor" stroke="none">ACC</text>
-          <path class="h10-trace" pathLength="100" d="M191 96C215 96 217 66 242 66S269 96 294 96"/>
+          <g class="h10-breath-axes">
+            <g data-axis="X">
+              <path d="M52 82v28m-3-4 3 4 3-4"/>
+              <text x="52" y="122" text-anchor="middle">X</text>
+            </g>
+            <g data-axis="Y">
+              <path d="M52 82l-35-7m4-2-4 2 3 4"/>
+              <text x="6" y="78">Y</text>
+            </g>
+            <g data-axis="Z">
+              <path d="M52 82l-23 23m1-5-1 5 5-1"/>
+              <text x="19" y="115">Z</text>
+            </g>
+            <circle cx="52" cy="82" r="2" fill="var(--paper)" stroke-width="1"/>
+          </g>
+          <text class="h10-inhale h10-phase" x="112" y="112" text-anchor="end">Inhale</text>
+          <text class="h10-exhale h10-phase" x="112" y="112" text-anchor="end">Exhale</text>
+          <use href="#h10-link"/>
+          <g class="h10-acc-plot">
+            <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
+            <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119"/>
+            <text class="h10-acc-heading" x="242.5" y="43" text-anchor="middle">Simulated ACC</text>
+            <path stroke="var(--rule)" stroke-width="1" d="M206 60h88m-88 20h88m-88 20h88"/>
+            <!-- One simulated breath from output-previews.js at 3.5–7.6 s. Baselines are 0, 0 and 1000 mG, with a common vertical scale. -->
+            <g data-axis="X">
+              <text x="193" y="64">X</text>
+              <path d="M206 64.8L210.3 64.8L214.6 64.2L218.9 63.4L223.2 62.2L227.5 61L231.8 59.6L236 58.2L240.3 57L244.6 56.2L248.9 55.6L253.2 55.6L257.5 55.8L261.8 56.6L266.1 57.4L270.4 58.6L274.7 59.8L279 61L283.3 62.2L287.6 63L291.9 63.6L294 63.8"/>
+            </g>
+            <g data-axis="Y">
+              <text x="193" y="84">Y</text>
+              <path d="M206 83.4L210.3 83.2L214.6 83L218.9 82.4L223.2 81.6L227.5 80.6L231.8 79.6L236 78.6L240.3 77.8L244.6 77.2L248.9 77L253.2 76.8L257.5 77L261.8 77.6L266.1 78.2L270.4 79L274.7 80L279 80.8L283.3 81.6L287.6 82.2L291.9 82.6L294 82.6"/>
+            </g>
+            <g data-axis="Z">
+              <text x="193" y="104">Z</text>
+              <path d="M206 108.2L210.3 108L214.6 107.2L218.9 105.6L223.2 103.6L227.5 101.2L231.8 98.6L236 96.2L240.3 94.2L244.6 92.6L248.9 91.8L253.2 91.8L257.5 92.4L261.8 93.6L266.1 95.6L270.4 97.8L274.7 100.2L279 102.4L283.3 104.6L287.6 106.2L291.9 107.2L294 107.6"/>
+            </g>
+            <path class="h10-acc-cursor" d="M206 50v58" stroke-width="1"/>
+          </g>
         </svg>
         <div class="pipeline">
           <article>

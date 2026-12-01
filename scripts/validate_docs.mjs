@@ -59,6 +59,9 @@ try {
   await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, h10Svg);
   const breathing = page.locator("#how-it-works").getByRole("img", { name: /Polar H10.*simulated accelerometer/ });
   assert.equal(await breathing.count(), 1, "How it works includes the H10 breathing animation");
+  for (const axis of ["X", "Y", "Z"]) {
+    assert.equal(await breathing.locator(`[data-axis="${axis}"]`).count(), 2, `${axis} appears on both the pod and the ACC display`);
+  }
   const breathingSvg = await breathing.elementHandle();
   const gap = await page.evaluate(([ecg, acc]) => acc.getBoundingClientRect().top - ecg.getBoundingClientRect().bottom, [h10Svg, breathingSvg]);
   assert.ok(Math.abs(gap) < 1, "the ACC illustration sits directly below the ECG illustration");
