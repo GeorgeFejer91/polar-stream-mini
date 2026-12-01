@@ -4,20 +4,18 @@
   const mockMode = params.get("mode") !== "device";
   const id = params.get("window") || "1";
   const storageKey = `polar-stream-mini.preview.${mockMode ? "mock" : "device"}.${id}`;
-  const { direct, study, miniOnly } = window.MiniMetricSelection;
-  const metricOptions = window.PolarMetricCatalog
-    .filter(metric => !["Pedometer", "Vernier"].includes(metric.category)
-      && (direct.includes(metric.id) || metric.selectionTier === "release" || miniOnly.includes(metric.id)
-        || ["Breathing", "Breathing dynamics"].includes(metric.category)))
-    .map(metric => ({
-      ...metric,
-      direct: direct.includes(metric.id),
-      defaultIncluded: direct.includes(metric.id) || study.includes(metric.id),
-    }));
+  const { direct } = window.MiniMetricSelection;
+  const metricOptions = window.PolarMetricCatalog.map(metric => ({
+    ...metric,
+    direct: direct.includes(metric.id),
+    defaultIncluded: direct.includes(metric.id),
+  }));
+  const supportedOutputs = new Set(["allInOne", ...metricOptions.map(metric => metric.id)]);
+  const normalizeOutputs = outputs => [...new Set(outputs.filter(id => supportedOutputs.has(id)))];
   const device = { id: "simulated-h10", name: "Simulated Polar H10", rssi: -52 };
   let preferences = {
     streamName: mockMode ? `Polar-H10-Mini-Mock-${1233 + Number(id)}` : "Polar-H10-Mini",
-    polarOutputs: [...direct, ...study],
+    polarOutputs: [...direct],
     autoConnect: true,
     outputMode: "separateStreams",
     lastDevice: null,
@@ -25,8 +23,11 @@
   let autostart = false;
   try {
     const saved = JSON.parse(sessionStorage.getItem(storageKey));
-    if (saved) {
-      preferences = saved.preferences;
+    if (saved?.preferences) {
+      preferences = {
+        ...saved.preferences,
+        polarOutputs: normalizeOutputs(saved.preferences.polarOutputs ?? direct),
+      };
       autostart = saved.autostart;
     }
   } catch {
@@ -52,9 +53,10 @@
 
   function updatePreferences(input) {
     if (!input.streamName) throw new Error("Stream name required");
+    const polarOutputs = normalizeOutputs(input.polarOutputs);
     const changed = preferences.streamName !== input.streamName
-      || preferences.polarOutputs.join() !== input.polarOutputs.join();
-    preferences = { ...preferences, ...input };
+      || preferences.polarOutputs.join() !== polarOutputs.join();
+    preferences = { ...preferences, ...input, polarOutputs };
     store();
     return changed;
   }

@@ -18,7 +18,27 @@ try {
   await page.locator(".download[data-text-fit]").waitFor();
   assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
 
+  const sidebar = page.locator(".sidebar");
+  const download = sidebar.getByRole("link", { name: "Download for Windows" });
+  assert.equal(await download.count(), 1, "The Windows installer link belongs in the sidebar");
+  assert.equal(await sidebar.locator("#setup").count(), 1, "Quick start belongs in the sidebar");
+  assert.equal(await sidebar.getByRole("link", { name: /LabRecorder/ }).count(), 1);
+  const distanceFromSidebarFoot = await download.evaluate(node => {
+    const bottomPadding = parseFloat(getComputedStyle(node.closest(".sidebar")).paddingBlockEnd);
+    return innerHeight - bottomPadding - node.parentElement.getBoundingClientRect().bottom;
+  });
+  assert.ok(Math.abs(distanceFromSidebarFoot) <= 1, "The download group sits at the bottom of the desktop sidebar");
+  await page.locator(".download[data-text-fit]").waitFor();
+  assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
+
   const expected = await page.evaluate(() => window.PolarMetricCatalog.map(metric => "metric-" + metric.id));
+  const accOutputs = expected.filter(id => id.startsWith("metric-adr_") || id === "metric-acc_magnitude");
+  assert.deepEqual(accOutputs, [
+    "metric-adr_pca_waveform",
+    "metric-adr_moving_average_phase",
+    "metric-adr_axis_difference_magnitude",
+    "metric-adr_pca_phase",
+  ]);
   expected.push("metric-signal_status", "metric-all_in_one");
   const coverage = await page.locator(".metric").evaluateAll(rows => rows.map(row => ({
     id: row.id,
@@ -134,8 +154,13 @@ try {
   await page.waitForFunction(previous => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).transform !== previous, firstTransform);
   assert.equal(await page.locator("#metric-signal_status .signal").getAttribute("data-mode"), "events");
   assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
+  assert.equal(await page.locator("#metric-adr_pca_waveform .signal").getAttribute("data-mode"), "line");
+  assert.equal(await page.locator("#metric-adr_axis_difference_magnitude .signal").getAttribute("data-mode"), "line");
   assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");
-  assert.equal(await page.locator("#metric-adr_interval_mse .trace-track").evaluate(node => getComputedStyle(node).animationPlayState), "paused");
+  assert.equal(await page.locator("#metric-adr_pca_phase .signal").getAttribute("data-mode"), "step");
+  assert.match(await page.locator("#metric-adr_moving_average_phase figcaption").textContent(), /-2 to 1 class/);
+  assert.match(await page.locator("#metric-adr_pca_phase figcaption").textContent(), /-1 to 1 class/);
+  assert.equal(await page.locator("#metric-heart_rate .signal").getAttribute("data-mode"), "step");
   await pause.focus();
   await page.keyboard.press("Space");
   assert.equal(await pause.getAttribute("aria-pressed"), "true");
@@ -144,6 +169,44 @@ try {
   assert.equal(await pause.getAttribute("aria-pressed"), "false");
 
   const search = page.getByRole("searchbox", { name: "Find an output" });
+  const ecgFilter = page.getByRole("checkbox", { name: "ECG", exact: true });
+  const accFilter = page.getByRole("checkbox", { name: "ACC", exact: true });
+  const ecgMetric = page.getByLabel("ECG metric");
+  const outputHeadings = page.locator("#metric-list h3:visible");
+  const visibleOutputs = page.locator("#metric-list .metric:visible");
+  assert.deepEqual(await outputHeadings.allTextContents(), ["ECG outputs", "ACC outputs", "Recording"]);
+  await ecgFilter.focus();
+  const ecgBox = page.locator('label[for="filter-ecg"]');
+  const accBox = page.locator('label[for="filter-acc"]');
+  assert.equal(await ecgBox.evaluate(node => getComputedStyle(node).outlineStyle), "solid");
+  await page.keyboard.press("Space");
+  assert.equal(await ecgFilter.isChecked(), true);
+  assert.deepEqual(await outputHeadings.allTextContents(), ["ECG outputs"]);
+  assert.equal(await page.locator("#metric-raw_ecg").isVisible(), true);
+  assert.equal(await page.locator("#metric-rmssd").isVisible(), true);
+  assert.equal(await page.locator("#metric-adr_pca_waveform").isVisible(), false);
+  await ecgMetric.selectOption({ label: "Excitometer" });
+  assert.deepEqual(await visibleOutputs.evaluateAll(rows => rows.map(row => row.id)), ["metric-excitometer"]);
+  await accFilter.check();
+  assert.deepEqual(await outputHeadings.allTextContents(), ["ECG outputs", "ACC outputs"]);
+  assert.equal(await page.locator("#metric-excitometer").isVisible(), true);
+  assert.equal(await page.locator("#metric-rmssd").isVisible(), false);
+  assert.equal(await page.locator("#metric-adr_pca_waveform").isVisible(), true);
+  await ecgFilter.uncheck();
+  assert.deepEqual(await outputHeadings.allTextContents(), ["ACC outputs"]);
+  assert.equal(await ecgMetric.isVisible(), false);
+  assert.equal(await page.locator("#metric-raw_acc").isVisible(), true);
+  assert.equal(await page.locator("#metric-signal_status").isVisible(), false);
+  await page.evaluate(() => { location.hash = "metric-excitometer"; });
+  await page.waitForFunction(() => document.activeElement.id === "metric-excitometer");
+  assert.equal(await accFilter.isChecked(), false);
+  assert.equal(await ecgMetric.inputValue(), "");
+  assert.equal(await visibleOutputs.count(), coverage.length);
+  await ecgMetric.selectOption("rmssd");
+  assert.equal(await ecgFilter.isChecked(), true);
+  assert.deepEqual(await visibleOutputs.evaluateAll(rows => rows.map(row => row.id)), ["metric-rmssd"]);
+  await ecgFilter.uncheck();
+
   await search.fill("rmssd");
   assert.equal(await page.locator("#metric-rmssd").isVisible(), true);
   assert.equal(await page.locator("#metric-adr_pca_waveform").isVisible(), false);
@@ -156,9 +219,13 @@ try {
   await search.fill("not a metric");
   assert.match(await page.locator("#metric-count").textContent(), /No outputs match/);
   await search.clear();
-  await page.getByLabel("Signal family").selectOption("Breathing");
-  assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Breathing"]);
-  await page.getByLabel("Signal family").selectOption("");
+  await accFilter.check();
+  assert.deepEqual(await page.locator("#breathing > h4").allTextContents(), ["Chest waveforms"]);
+  assert.deepEqual(await page.locator("#breathing .metric h5").allTextContents(), ["Chest Motion", "Phan axis-difference waveform"]);
+  const phanLink = page.locator("#metric-adr_axis_difference_magnitude").getByRole("link", { name: "Lyn Phan’s GitHub repository" });
+  assert.equal(await phanLink.getAttribute("href"), "https://github.com/lynphan/Mobile-Phone-Breathing-Detection");
+  assert.deepEqual(await page.locator(".metric-family--acc .metric-group").last().locator("h5").allTextContents(), ["Flowborne-style phase", "PCA phase"]);
+  await accFilter.uncheck();
   assert.ok(await page.getByRole("link", { name: "Download for Windows" }).getAttribute("href")
     .then(href => href.includes("polar-stream-mini/releases/download/") && href.endsWith("_x64-setup.exe")));
 
@@ -202,6 +269,19 @@ try {
   await page.addStyleTag({ content: "html {font-size:200%} * {line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p {margin-bottom:2em !important}" });
   await assertPageFit(page, "320 px, 200% text and WCAG text spacing");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "static");
+  const staticPhone = await browser.newPage({ viewport: { width: 320, height: 780 }, javaScriptEnabled: false });
+  await staticPhone.goto(base);
+  await staticPhone.locator("html").evaluate(root => { root.style.fontSize = "200%"; });
+  assert.equal(await staticPhone.locator(".catalog-controls").isVisible(), false);
+  assert.equal(await staticPhone.getByRole("link", { name: "Rust metric catalog" }).isVisible(), true);
+  assert.equal(await staticPhone.locator(".sidebar nav").evaluate(node => getComputedStyle(node).position), "static",
+    "Without JavaScript the navigation stays in flow and clears the download box");
+  await staticPhone.close();
+  const touchPhone = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await touchPhone.goto(base);
+  await touchPhone.locator('label[for="filter-acc"]').tap();
+  assert.deepEqual(await touchPhone.locator("#metric-list h3:visible").allTextContents(), ["ACC outputs"]);
+  await touchPhone.close();
   assert.deepEqual(errors, []);
   await validateDesktopPreview(base);
   await validatePlayground(base);
@@ -213,7 +293,7 @@ try {
 
 async function assertPageFit(page, specimen) {
   const overflows = await page.evaluate(() => {
-    const bad = [...document.querySelectorAll(".pipeline, .pipeline-copy, .metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
+    const bad = [...document.querySelectorAll(".pipeline, .pipeline-copy, .metric-body, .metric-copy, .metric-charts, .sidebar-download, .sidebar-download a, .signal, .catalog-controls, .signal-choice, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
       .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
       .map(node => node.id || node.className);
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
@@ -246,12 +326,16 @@ async function validateDesktopPreview(url) {
 
     await frame.getByRole("button", { name: /Add more metrics/ }).click();
     const metrics = frame.getByRole("dialog");
+    const chestMotion = metrics.locator('input[value="adr_pca_waveform"]');
+    assert.equal(await chestMotion.isChecked(), false);
+    assert.equal(await metrics.locator('input[value^="adr_"]').count(), 4);
+    assert.equal(await metrics.locator('input[value="adr_moving_average_phase"]').isChecked(), false);
     await metrics.locator('input[value="rmssd"]').check();
     await page.keyboard.press("Escape");
     assert.equal(await metrics.isVisible(), false);
     assert.equal(await frame.locator("#signal-list").getByText("RMSSD", { exact: true }).isVisible(), true);
     await frame.getByRole("checkbox", { name: "All-in-one" }).check();
-    await frame.locator("#lsl-status").filter({ hasText: /Publishing 10 LSL streams/ }).waitFor();
+    await frame.locator("#lsl-status").filter({ hasText: /Publishing 7 LSL streams/ }).waitFor();
     await frame.getByRole("button", { name: "Toggle theme" }).click();
     assert.equal(await frame.locator("html").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator('iframe[title="Polar Stream Mini Mock"]')
@@ -453,15 +537,15 @@ async function validatePlayground(url) {
     await section.getByRole("button", { name: "Stop simulation" }).waitFor();
     await playground.waitForFunction(() => document.querySelector("#wave-value").textContent !== "—");
     assert.equal(await playground.locator("#mode-label").textContent(), "Waveform");
-    await playground.getByRole("radio", { name: "Phase", exact: true }).check();
-    assert.equal(await playground.locator("#mode-label").textContent(), "Phase");
+    await playground.getByRole("radio", { name: "Direction", exact: true }).check();
+    assert.equal(await playground.locator("#mode-label").textContent(), "Direction");
     await playground.getByRole("button", { name: "Center radius" }).click();
     const pause = playground.getByRole("button", { name: "Pause circle" });
     await pause.focus();
     await playground.keyboard.press("Enter");
     assert.equal(await playground.getByRole("button", { name: "Resume circle" }).getAttribute("aria-pressed"), "true");
     assert.equal(await playground.getByRole("button", { name: "Pause previews" }).getAttribute("aria-pressed"), "false");
-    assert.equal(await section.getByRole("heading", { name: "Phase speed" }).count(), 1);
+    assert.equal(await section.getByRole("heading", { name: "Circle speed" }).count(), 1);
     assert.ok(await section.getByRole("button", { name: /Calibrate/ }).isEnabled());
     if (process.env.POLAR_DOCS_SCREENSHOT) {
       await section.evaluate(node => {

@@ -1,10 +1,6 @@
-import { makePreview } from "./previews.js?v=h10-2";
-import { metricReferences, references } from "./references.js";
+import { makePreview } from "./previews.js?v=guide-acc";
+import { metricReferences, references } from "./references.js?v=guide-acc";
 
-const defaultIds = new Set([
-  "raw_ecg", "raw_acc", "heart_rate", "rr_interval", "adr_pca_waveform",
-  "adr_axis_mean_difference", "adr_moving_average_phase", "signal_status",
-]);
 const directIds = new Set(["raw_ecg", "raw_acc", "heart_rate", "rr_interval"]);
 const outputs = [...window.PolarMetricCatalog, {
   id: "signal_status", label: "Link events", plotLabel: "signal_state", streamSuffix: "Link", unit: "code", category: "Recording",
@@ -16,7 +12,9 @@ const outputs = [...window.PolarMetricCatalog, {
 }];
 
 const search = document.querySelector("#search");
-const family = document.querySelector("#family");
+const ecgFilter = document.querySelector("#filter-ecg");
+const accFilter = document.querySelector("#filter-acc");
+const ecgMetric = document.querySelector("#ecg-metric");
 const count = document.querySelector("#metric-count");
 const list = document.querySelector("#metric-list");
 
@@ -49,7 +47,7 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
   item.tabIndex = -1;
   item.append(entry.author + " (" + entry.year + "). ");
   if (entry.work) {
-    item.append(entry.title + (entry.title.endsWith("?") ? " " : ". "), entry.issue.startsWith(" (pp.") || id === "fejer" ? "In " : "", element("cite", entry.work), entry.issue + ". ");
+    item.append(entry.title + (entry.title.endsWith("?") ? " " : ". "), entry.issue.startsWith(" (pp.") ? "In " : "", element("cite", entry.work), entry.issue + ". ");
   } else {
     item.append(element("cite", entry.title), ". ");
   }
@@ -61,8 +59,9 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
 }
 
 function groupName(metric) {
-  if (directIds.has(metric.id)) return "H10 signals";
-  if (metric.id === "acc_magnitude") return "Motion";
+  if (metric.id === "raw_ecg") return "Raw ECG";
+  if (metric.id === "raw_acc") return "Raw acceleration";
+  if (metric.category === "Breathing") return metric.unit === "class" ? "Breath phase" : "Chest waveforms";
   return metric.category;
 }
 
@@ -72,79 +71,128 @@ for (const metric of outputs) {
   if (!groups.has(name)) groups.set(name, []);
   groups.get(name).push(metric);
 }
-const groupOrder = ["H10 signals", "ECG features", "Heart rate", "HRV & relaxation", "Coherence",
-  "Motion", "Breathing", "Breathing dynamics", "Excitation (experimental)", "Recording"];
-const rowsByGroup = [];
-for (const name of groupOrder) {
-  const metrics = groups.get(name);
-  const group = element("div", "", "metric-group");
-  if (name === "Breathing") group.id = "breathing";
-  group.append(element("h3", name));
-  family.add(new Option(name, name));
+const families = [
+  {
+    id: "ecg", title: "ECG outputs", filter: ecgFilter,
+    groups: ["Raw ECG", "ECG features", "Heart rate", "HRV & relaxation", "Coherence", "Excitation (experimental)"],
+  },
+  { id: "acc", title: "ACC outputs", filter: accFilter, groups: ["Raw acceleration", "Chest waveforms", "Breath phase"] },
+  { id: "recording", title: "Recording", groups: ["Recording"] },
+];
 
-  const rows = [];
-  for (const metric of metrics) {
-    const row = element("article", "", "metric");
-    row.id = "metric-" + metric.id;
-    row.tabIndex = -1;
-    row.setAttribute("aria-labelledby", "title-" + metric.id);
-    const body = element("div", "", "metric-body stretch");
-    const copy = element("div", "", "metric-copy");
-    const header = element("h4", metric.label);
-    header.id = "title-" + metric.id;
-    const metadata = element("p", "", "metric-meta");
-    const unit = metric.id === "all_in_one" ? "mixed units" : metric.unit;
-    metadata.append(element("code", "Polar_" + metric.streamSuffix), " · " + unit);
-    if (defaultIds.has(metric.id)) metadata.append(" · Default");
-    const description = element("p", metric.explainer, "metric-description");
-    if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 sends samples at 130 Hz, showing the P wave, QRS complex and T wave in the simulated trace.";
-    if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
-    if (metric.id === "adr_pca_waveform") description.append(" The outlet bundles PCA quality and validity.");
-    if (metric.id === "adr_axis_mean_difference") description.append(" The outlet bundles detrending validity, PCA validity and PCA quality.");
-    description.append(citations(element("span"), metricReferences(metric)));
-    copy.append(header, metadata, description);
-    body.append(copy, makePreview(metric));
-    row.append(body);
-    if (metric.formula && !directIds.has(metric.id)) {
-      const details = element("details", "", "metric-details");
-      const summary = element("summary");
-      summary.append(element("span", metric.id === "all_in_one" ? "Channel and timestamp details" : "Formula"));
-      const method = element("p");
-      if (metric.id === "all_in_one") method.textContent = metric.formula;
-      else method.append(element("code", metric.formula));
-      details.append(summary, method);
-      row.append(details);
-    }
-    group.append(row);
-    rows.push({
-      row,
-      matchText: [metric.label, metric.id, metric.streamSuffix, metric.detail, metric.keywords, metric.explainer]
-        .filter(Boolean).join(" ").toLowerCase(),
-    });
+function makeMetricRow(metric, headingTag) {
+  const row = element("article", "", "metric");
+  row.id = "metric-" + metric.id;
+  row.tabIndex = -1;
+  row.setAttribute("aria-labelledby", "title-" + metric.id);
+  const body = element("div", "", "metric-body stretch");
+  const copy = element("div", "", "metric-copy");
+  const header = element(headingTag, metric.label);
+  header.id = "title-" + metric.id;
+  const metadata = element("p", "", "metric-meta");
+  const unit = metric.id === "all_in_one" ? "mixed units" : metric.unit;
+  metadata.append(element("code", "Polar_" + metric.streamSuffix), " · " + unit);
+  if (directIds.has(metric.id) || metric.id === "signal_status") metadata.append(" · Default");
+  const description = element("p", metric.explainer, "metric-description");
+  if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 sends samples at 130 Hz, showing the P wave, QRS complex and T wave in the simulated trace.";
+  if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
+  if (metric.id === "adr_pca_waveform") description.append(" The outlet bundles PCA quality and validity.");
+  description.append(citations(element("span"), metricReferences(metric)));
+  if (metric.id === "adr_axis_difference_magnitude") {
+    const source = element("a", "Lyn Phan’s GitHub repository");
+    source.href = references.get("phan").url;
+    source.target = "_blank";
+    source.rel = "noopener";
+    description.append(" ", source);
   }
-  list.append(group);
-  rowsByGroup.push({ group, name, rows });
+  copy.append(header, metadata, description);
+  body.append(copy, makePreview(metric));
+  row.append(body);
+  if (metric.formula && !directIds.has(metric.id)) {
+    const details = element("details", "", "metric-details");
+    const summary = element("summary");
+    summary.append(element("span", metric.id === "all_in_one" ? "Channel and timestamp details" : "Formula"));
+    const method = element("p");
+    if (metric.id === "all_in_one") method.textContent = metric.formula;
+    else method.append(element("code", metric.formula));
+    details.append(summary, method);
+    row.append(details);
+  }
+  return {
+    row, id: metric.id,
+    matchText: [metric.label, metric.id, metric.streamSuffix, metric.detail, metric.keywords, metric.explainer]
+      .filter(Boolean).join(" ").toLowerCase(),
+  };
+}
+
+for (const family of families) {
+  const section = element("section", "", "metric-family metric-family--" + family.id);
+  const heading = element("h3", family.title);
+  heading.id = family.id + "-outputs-title";
+  section.setAttribute("aria-labelledby", heading.id);
+  section.append(heading);
+  family.section = section;
+  family.entries = [];
+
+  for (const name of family.groups) {
+    const metrics = groups.get(name);
+    if (!metrics?.length) continue;
+    const group = element("div", "", "metric-group");
+    if (name === "Chest waveforms") group.id = "breathing";
+    if (family.filter) group.append(element("h4", name));
+    const rows = metrics.map(metric => makeMetricRow(metric, family.filter ? "h5" : "h4"));
+    group.append(...rows.map(({ row }) => row));
+    section.append(group);
+    family.entries.push({ group, rows });
+
+    if (family.id === "ecg") {
+      const options = element("optgroup");
+      options.label = name;
+      for (const { id, label } of metrics) {
+        options.append(new Option(id === "excitometer" ? "Excitometer" : label, id));
+      }
+      ecgMetric.append(options);
+    }
+  }
+  list.append(section);
 }
 
 function filterOutputs() {
   const query = search.value.trim().toLowerCase();
+  const showAll = !ecgFilter.checked && !accFilter.checked;
+  ecgMetric.labels[0].hidden = accFilter.checked && !ecgFilter.checked;
   let total = 0;
-  for (const { group, name, rows } of rowsByGroup) {
-    const familyMatches = !family.value || family.value === name;
-    let visible = 0;
-    for (const { row, matchText } of rows) {
-      row.hidden = !familyMatches || !matchText.includes(query);
-      if (!row.hidden) visible++;
+  for (const { id, filter, section, entries } of families) {
+    const active = showAll || filter?.checked;
+    const picked = id === "ecg" ? ecgMetric.value : "";
+    let familyTotal = 0;
+    for (const { group, rows } of entries) {
+      let groupTotal = 0;
+      for (const { row, id: metricId, matchText } of rows) {
+        row.hidden = !active || (picked !== "" && metricId !== picked) || !matchText.includes(query);
+        if (!row.hidden) groupTotal++;
+      }
+      group.hidden = groupTotal === 0;
+      familyTotal += groupTotal;
     }
-    group.hidden = !visible;
-    total += visible;
+    section.hidden = familyTotal === 0;
+    total += familyTotal;
   }
-  const message = total ? total + " of " + outputs.length + " outputs" : "No outputs match your search.";
+  const message = total ? total + " of " + outputs.length + " outputs" : "No outputs match the current filters.";
   if (count.textContent !== message) count.textContent = message;
 }
 search.addEventListener("input", filterOutputs);
-family.addEventListener("change", filterOutputs);
+ecgFilter.addEventListener("change", () => {
+  if (!ecgFilter.checked) ecgMetric.value = "";
+  filterOutputs();
+});
+accFilter.addEventListener("change", filterOutputs);
+ecgMetric.addEventListener("change", () => {
+  if (ecgMetric.value) ecgFilter.checked = true;
+  filterOutputs();
+});
 filterOutputs();
+document.querySelector(".catalog-controls").hidden = false;
 
 const pause = document.querySelector("#pause");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -172,7 +220,7 @@ function fitNavigation() {
   const first = links[0].getBoundingClientRect();
   const last = links.at(-1).getBoundingClientRect();
   const root = document.documentElement;
-  root.classList.toggle("nav-inline", last.bottom - first.top > innerHeight / 3 - 24);
+  root.classList.toggle("nav-docked", last.bottom - first.top <= innerHeight / 3 - 24);
   root.style.setProperty("--mobile-nav-height", navigation.offsetHeight + "px");
 }
 new ResizeObserver(fitNavigation).observe(navigation);
@@ -202,7 +250,9 @@ function revealFragment() {
   if (!target) return;
   if (target.closest("[hidden]")) {
     search.value = "";
-    family.value = "";
+    ecgFilter.checked = false;
+    accFilter.checked = false;
+    ecgMetric.value = "";
     filterOutputs();
   }
   target.scrollIntoView();
@@ -212,7 +262,7 @@ window.addEventListener("hashchange", revealFragment);
 showCurrentSection();
 revealFragment();
 
-const labels = [...document.querySelectorAll(".brand span, nav a span, .download span:first-child, .catalog-controls label > span, #pause span, summary > span, .pipeline-copy :is(h4, li) > span")];
+const labels = [...document.querySelectorAll(".brand span, nav a span, :is(.download, .sidebar-resource) > span:first-child, .catalog-controls label > span, #pause span, summary > span, .pipeline-copy :is(h4, li) > span")];
 import("./pretext/layout.js").then(async ({ measureLineStats, measureNaturalWidth, prepareWithSegments }) => {
   await document.fonts.ready;
   const prepared = new Map();
@@ -222,7 +272,7 @@ import("./pretext/layout.js").then(async ({ measureLineStats, measureNaturalWidt
       const label = boxes.get(target);
       const css = getComputedStyle(label);
       const parent = getComputedStyle(target);
-      const sibling = target.matches(".brand, .download") ? target.querySelector(":scope > :not(span:first-child)") : null;
+      const sibling = target.matches(".brand, .download, .sidebar-resource, .signal-choice") ? target.querySelector(":scope > :not(span:first-child)") : null;
       const siblingWidth = sibling && sibling !== label ? sibling.getBoundingClientRect().width + (parseFloat(parent.columnGap) || 0) : 0;
       const width = Math.max(1, contentRect.width - siblingWidth);
       const font = css.fontStyle + " " + css.fontWeight + " " + css.fontSize + " " + css.fontFamily;

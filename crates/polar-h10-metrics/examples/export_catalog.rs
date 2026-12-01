@@ -28,9 +28,7 @@ fn main() {
     let catalog: Vec<_> = METRIC_CATALOG
         .iter()
         .copied()
-        .filter(|metric| {
-            metric.id != "raw_force" && !matches!(metric.category, "Pedometer" | "Vernier")
-        })
+        .filter(MetricDefinition::is_polar_mini_output)
         .map(|metric| {
             let formula = metric_formula_definition(metric.id);
             BrowserMetric {

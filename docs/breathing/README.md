@@ -19,12 +19,12 @@ calibration and can run the guided sequence again.
   EMA smoothing. The two ChestDT choices subtract a trailing 20 or 200 s
   average from a 0.2 s average before projection. Longer averages fill as data
   arrive. Waveform mode maps calibrated displacement directly to radius.
-- Phase mode uses either a trailing signed slope or the signed difference
+- Direction mode uses either a trailing signed slope or the signed difference
   between short and long exponential averages. A deadband reduces switching
   from weak evidence. The optional stillness timer stops movement during
   sustained weak evidence. This state means still or uncertain.
-- The phase circle advances linearly at the selected time to traverse its
-  radius range. Inhale expands it, exhale contracts it, and stale data and
+- The direction circle advances linearly at the selected speed. A rising
+  signal expands it, a falling signal contracts it, and stale data and
   large acceleration jumps stop it. The visible circle is clamped to 26–100%
   of its maximum physical radius. The metric and graph express progress
   through that range as 0–100%.

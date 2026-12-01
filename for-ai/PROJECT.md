@@ -14,7 +14,8 @@ Ship a Windows x64 installer and a public [single-page signal reference](./WEBSI
   no Vernier app or installer in this workspace.
 - `docs/` owns the GitHub Pages guide with a smooth-scroll menu,
   H10-to-LSL flowchart in the overview, searchable animated output catalog, and
-  linked author–date references. Rust generates the metric definitions and
+  linked author–date references. The catalog groups cardiac and ACC outputs
+  with independent filters and a cardiac metric picker. Rust generates the metric definitions and
   offline preview samples. The previews use synthetic ECG, acceleration and
   RR. Transport examples show event codes. The browser visualizes checked-in
   assets. The guide versions its stylesheet and preview module URLs so updated
@@ -38,8 +39,12 @@ Source baseline is Polar-Mini-Stream at
 standalone release is `v0.6.12`, with the same bundle identifier
 `dev.georgefejer.polarstreammini`, saved settings, source identities, sample
 rates and output contracts. The desktop metric guide opens this project's
-Pages reference. Derived respiratory and activation outputs retain their
-research-only interpretation limits.
+Pages reference. Mini offers raw XYZ acceleration and four optional ACC-derived
+outputs. Chest Motion and Phan axis-difference are waveform approximations
+with bundled readiness diagnostics. Flowborne-style phase and PCA phase are
+exploratory classifiers pending respiratory reference validation. The app
+drops retired selections when reading preferences and defaults to the four
+direct signals. The shared metric engine retains other research implementations.
 
 ## Acceptance and release evidence
 

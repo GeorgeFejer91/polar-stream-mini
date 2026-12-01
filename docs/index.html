@@ -6,12 +6,12 @@
   <meta name="description" content="How Polar Stream Mini turns Polar H10 ECG, acceleration, heart rate and RR intervals into Lab Streaming Layer outputs, with animated examples.">
   <title>Polar Stream Mini — H10 to LSL</title>
   <link rel="icon" href="polar.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=h10-flow">
+  <link rel="stylesheet" href="styles.css?v=guide-acc">
   <link rel="stylesheet" href="breathing/playground.css?v=connect-logo">
-  <script defer src="metric-catalog.js"></script>
-  <script type="module" src="site.js?v=h10-flow"></script>
-  <script type="module" src="desktop-preview.js?v=h10-flow"></script>
-  <script type="module" src="breathing/playground.js?v=connect-logo"></script>
+  <script defer src="metric-catalog.js?v=guide-acc"></script>
+  <script type="module" src="site.js?v=guide-acc"></script>
+  <script type="module" src="desktop-preview.js?v=guide-acc"></script>
+  <script type="module" src="breathing/playground.js?v=guide-acc"></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -25,6 +25,14 @@
         <a href="#references"><span>References</span></a>
       </nav>
       <a class="repo" href="https://github.com/GeorgeFejer91/polar-stream-mini">Source on GitHub ↗</a>
+      <section class="sidebar-download" aria-labelledby="streamer-title">
+        <h2 id="streamer-title">LSL streamer</h2>
+        <a class="download" href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/download/v0.6.12/Polar-Stream-Mini_0.6.12_x64-setup.exe" target="_blank" rel="noopener"><span>Download for Windows</span><span aria-hidden="true">↓</span></a>
+        <p class="release">Windows x64 · v0.6.12 · Unsigned</p>
+        <a class="sidebar-resource" href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/tag/v0.6.12" target="_blank" rel="noopener"><span>Release and checksum</span><span aria-hidden="true">↗</span></a>
+        <p class="quickstart" id="setup">Open the app, select your H10, and choose the signals you want to publish. Start <strong>Mock</strong> to test LSL with synthetic data.</p>
+        <a class="sidebar-resource" href="https://github.com/labstreaminglayer/App-LabRecorder" target="_blank" rel="noopener"><span>Record with LabRecorder</span><span aria-hidden="true">↗</span></a>
+      </section>
     </aside>
     <main>
       <section id="overview" tabindex="-1" aria-labelledby="title">
@@ -33,8 +41,6 @@
             <h1 id="title">Polar Stream Mini</h1>
             <h2 class="lead-heading">In a nutshell</h2>
             <p class="lead">Connect a Polar H10 over Bluetooth. Stream ECG, three-axis acceleration, heart rate, RR intervals and selected derived metrics to Lab Streaming Layer (LSL).</p>
-            <a class="download" href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/download/v0.6.12/Polar-Stream-Mini_0.6.12_x64-setup.exe"><span>Download for Windows</span><span aria-hidden="true">↓</span></a>
-            <p class="release">Windows x64 · v0.6.12 · Unsigned · <a href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/tag/v0.6.12">Release and checksum</a></p>
           </div>
           <figure class="preview" aria-labelledby="preview-caption">
             <div class="preview-home">
@@ -45,7 +51,6 @@
             <div class="preview-minimized" role="group" aria-label="Minimized app previews"></div>
           </figure>
         </div>
-        <p class="quickstart" id="setup">Open the app, select your H10, and choose the signals you want to publish. Start <strong>Mock</strong> to test LSL with synthetic data. Record streams with <a href="https://github.com/labstreaminglayer/App-LabRecorder">LabRecorder</a>.</p>
         <!-- Adapted from the Pulsraum H10 transfer scene and organ icons. See assets/polar-h10.LICENSE. -->
         <div id="how-it-works" class="h10-illustrations" role="group" aria-label="Polar H10 signal illustrations" tabindex="-1">
           <svg id="h10-transfer" class="h10-transfer" viewBox="0 8 314 128" width="314" height="128" role="img" aria-labelledby="h10-transfer-title">
@@ -230,14 +235,22 @@
       <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">
         <h2 id="metrics-title">Outputs</h2>
         <p>Each output has a repeating SVG trace. The ECG uses the bundled NeuroKit2 simulation. The app’s Rust metric engine processes that ECG and simulated motion and RR inputs into the derived examples. HR and RR use a separate synthetic beat timeline. Slow metrics play at a compressed time scale. Points show sparse events, and steps show values held between updates for display. <span data-refs="neurokit mcsharry"></span></p>
-        <div class="catalog-controls">
-          <label for="search"><span>Find an output</span>
+        <p>The catalog and browser preview show the current source. The Windows download is v0.6.12 and has its own output set and defaults.</p>
+        <div class="catalog-controls" hidden>
+          <label class="catalog-search" for="search"><span>Find an output</span>
             <input id="search" type="search" placeholder="Name, signal or method" autocomplete="off">
           </label>
-          <label for="family"><span>Signal family</span>
-            <select id="family"><option value="">All outputs</option></select>
-          </label>
           <button type="button" id="pause" aria-pressed="false" aria-controls="h10-transfer h10-breathing metric-list"><span>Pause previews</span></button>
+          <fieldset class="signal-filter">
+            <legend>Filter by signal</legend>
+            <div class="signal-choices">
+              <label class="signal-choice" for="filter-ecg"><input id="filter-ecg" type="checkbox"><span>ECG</span></label>
+              <label class="signal-choice" for="filter-acc"><input id="filter-acc" type="checkbox"><span>ACC</span></label>
+            </div>
+          </fieldset>
+          <label class="ecg-metric-control" for="ecg-metric"><span>ECG metric</span>
+            <select id="ecg-metric"><option value="">All ECG metrics</option></select>
+          </label>
         </div>
         <p id="metric-count" class="note" role="status"></p>
         <noscript><p>Enable JavaScript for charts and filtering. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates/polar-h10-metrics">Rust metric catalog</a> defines the outputs.</p></noscript>
@@ -246,7 +259,7 @@
 
       <section id="acc-breathing" tabindex="-1" aria-labelledby="acc-breathing-title">
         <h2 id="acc-breathing-title">Breathing Playground</h2>
-        <p>Use a Polar H10 in Chrome to explore acceleration as a breathing signal. Compare calibrated waveform feedback with fixed-speed inhale and exhale control.</p>
+        <p>Use a Polar H10 in Chrome to explore chest acceleration during breathing. Compare calibrated waveform feedback with fixed-speed circle motion. You can try both modes in simulation.</p>
         <noscript><p>Enable JavaScript to connect the strap or run the simulation.</p></noscript>
         <div class="breathing-playground">
           <div class="connection">
@@ -261,7 +274,7 @@
           </div>
 
           <div class="workspace">
-            <section class="monitor" aria-label="Live breathing monitor">
+            <section class="monitor" aria-label="Live chest-motion monitor">
               <div class="stage" id="stage">
                 <div class="stage-top">
                   <span id="mode-label">Waveform</span>
@@ -285,9 +298,9 @@
               <section class="plot-panel" aria-labelledby="plot-title">
                 <div class="plot-header">
                   <h3 id="plot-title">Live waveform</h3>
-                  <div class="legend"><span><i aria-hidden="true"></i>Polar estimate</span><span><i aria-hidden="true"></i>Circle radius</span></div>
+                  <div class="legend"><span><i aria-hidden="true"></i>ACC waveform</span><span><i aria-hidden="true"></i>Circle radius</span></div>
                 </div>
-                <canvas id="plot" role="img" aria-label="Last 20 seconds of normalized Polar waveform and circle radius."></canvas>
+                <canvas id="plot" role="img" aria-label="Last 20 seconds of normalized ACC waveform and circle radius."></canvas>
                 <dl class="metrics">
                   <div><dt>Waveform level</dt><dd id="wave-value">—</dd></div>
                   <div><dt>Radius range</dt><dd id="radius-value">50%</dd></div>
@@ -306,12 +319,12 @@
                 <fieldset class="mode-picker">
                   <legend class="sr-only">Circle control mode</legend>
                   <label><input type="radio" name="mode" value="waveform" checked><span data-fit>Waveform</span></label>
-                  <label><input type="radio" name="mode" value="phase"><span data-fit>Phase</span></label>
+                  <label><input type="radio" name="mode" value="phase"><span data-fit>Direction</span></label>
                 </fieldset>
                 <p class="hint" id="mode-help">Radius follows the calibrated acceleration waveform.</p>
                 <button type="button" id="calibrate" disabled data-fit>Calibrate · 16 s</button>
                 <p class="hint" id="calibration-status" role="status">Follow two inhale and exhale prompts to set direction and range.</p>
-                <label class="check"><input type="checkbox" id="inverted"> Reverse inhale direction</label>
+                <label class="check"><input type="checkbox" id="inverted"> Reverse direction</label>
               </section>
 
               <section class="setting-section">
@@ -326,7 +339,7 @@
                 <label class="control">Smoothing time <output id="smoothingMs-out">35 ms</output>
                   <input type="range" id="smoothingMs" min="0" max="350" step="5" value="35">
                 </label>
-                <label class="control">Phase detector
+                <label class="control">Direction detector
                   <select id="classifier">
                     <option value="slope">Trailing slope</option>
                     <option value="means">Short − long averages</option>
@@ -345,7 +358,7 @@
               </section>
 
               <section class="setting-section">
-                <h3>Phase speed</h3>
+                <h3>Circle speed</h3>
                 <label class="control">Full expansion <output id="inhaleSeconds-out">4.00 s</output>
                   <input type="range" id="inhaleSeconds" min="0.5" max="10" step="0.25" value="4">
                 </label>
@@ -362,7 +375,7 @@
 
       <section id="references" tabindex="-1" aria-labelledby="references-title">
         <h2 id="references-title">References</h2>
-        <p>Papers describe the methods or research context. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/v0.6.12/crates">release source</a> documents the exact formulas and app-specific heuristics. The animated examples show signal shape and update style for research use.</p>
+        <p>Papers describe the methods or research context. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates" target="_blank" rel="noopener">current source</a> documents the formulas and app-specific heuristics in this guide. The animated examples show signal shape and update style for research use.</p>
         <ul class="bibliography" id="bibliography" role="list"></ul>
       </section>
       <footer><a href="#overview">Back to top ↑</a><a href="https://github.com/GeorgeFejer91/polar-stream-mini/blob/main/LICENSE">MIT license</a></footer>

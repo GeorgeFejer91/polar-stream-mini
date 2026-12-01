@@ -142,7 +142,7 @@ function openWindow(mode, isPrimary = false, focus = false) {
   element.className = "preview-window";
   const frame = document.createElement("iframe");
   frame.title = mode === "mock" ? "Polar Stream Mini Mock" : "Polar Stream Mini";
-  frame.src = `mini/index.html?mode=${mode}&window=${isPrimary ? 1 : ++nextId}`;
+  frame.src = `mini/index.html?v=guide-acc&mode=${mode}&window=${isPrimary ? 1 : ++nextId}`;
   const item = { element, frame, mode, primary: isPrimary, focus, position: null };
   frame.addEventListener("mini-preview", event => handleWindowEvent(item, event.detail));
   element.append(frame);
