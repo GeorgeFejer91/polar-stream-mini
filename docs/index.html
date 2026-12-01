@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="metric-catalog.js"></script>
   <script type="module" src="site.js"></script>
+  <script type="module" src="desktop-preview.js"></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -34,9 +35,25 @@
             <a class="download" href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/download/v0.6.12/Polar-Stream-Mini_0.6.12_x64-setup.exe"><span>Download for Windows</span><span aria-hidden="true">↓</span></a>
             <p class="release">Windows x64 · v0.6.12 · Unsigned · <a href="https://github.com/GeorgeFejer91/polar-stream-mini/releases/tag/v0.6.12">Release and checksum</a></p>
           </div>
-          <figure class="preview">
-            <img src="polar-mini.png" width="388" height="332" alt="Polar Stream Mini window showing a mock session and selected LSL outputs.">
-            <figcaption>Desktop app · Mock mode</figcaption>
+          <figure class="preview" aria-labelledby="preview-caption">
+            <div class="preview-home">
+              <button type="button" class="preview-reopen" hidden>Open app preview</button>
+              <button type="button" class="preview-return" hidden>Return preview here</button>
+              <noscript><img src="polar-mini.png" width="388" height="332" alt="Polar Stream Mini in Mock mode"></noscript>
+            </div>
+            <figcaption id="preview-caption">Interactive desktop preview · Simulated Bluetooth and LSL</figcaption>
+            <div class="preview-controls" hidden>
+              <select aria-label="Move preview window">
+                <option value="" selected disabled>Move window…</option>
+                <option value="top-left">Top left</option>
+                <option value="top-right">Top right</option>
+                <option value="center">Center</option>
+                <option value="bottom-left">Bottom left</option>
+                <option value="bottom-right">Bottom right</option>
+                <option value="home">Return to preview area</option>
+              </select>
+              <div class="preview-minimized" role="group" aria-label="Minimized app previews"></div>
+            </div>
           </figure>
         </div>
         <p class="quickstart" id="setup">Open the app, select your H10, and choose the signals you want to publish. Start <strong>Mock</strong> to test LSL with synthetic data. Record streams with <a href="https://github.com/labstreaminglayer/App-LabRecorder">LabRecorder</a>.</p>

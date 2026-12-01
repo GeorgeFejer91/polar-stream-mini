@@ -25,6 +25,12 @@ reference links, SVG playback and pause, reduced motion, catalog filtering,
 stretch spacing, the ACC playground route and simulation, and reflow from
 320 to 1440 pixels with enlarged text.
 
+The same check exercises the embedded desktop preview, including its
+simulated sessions, settings, metric dialog, pointer and touch dragging,
+Pretext text avoidance, keyboard movement, and window controls. The local
+`npm run validate:docs` also checks the generated preview files against the
+desktop UI and metric selection sources.
+
 ## Installer
 
 Use the locked NSIS command in the root README. Inspect the exact installer

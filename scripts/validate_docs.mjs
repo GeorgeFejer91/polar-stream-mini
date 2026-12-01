@@ -39,7 +39,6 @@ try {
   assert.ok(references.every(reference => reference.href?.startsWith("https://")));
   assert.equal(await page.locator("main > section").count(), 5);
   assert.equal(await page.locator(".brand img").getAttribute("src"), "polar.svg");
-  assert.equal(await page.getByRole("img", { name: /selected LSL outputs/ }).evaluate(img => img.complete && img.naturalWidth > 0), true);
 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
   assert.equal(await page.locator(".sidebar").evaluate(node => getComputedStyle(node).position), "sticky");
@@ -134,9 +133,10 @@ try {
   await assertPageFit(page, "320 px, 200% text and WCAG text spacing");
   await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "static");
   assert.deepEqual(errors, []);
+  await validateDesktopPreview(base);
   await validatePlayground(playgroundUrl);
   console.log("PASS: five sections, " + coverage.length + " outputs, " + references.length
-    + " bibliography entries, SVG playback, keyboard, reduced motion, responsive text fit, and ACC playground");
+    + " bibliography entries, SVG playback, keyboard, reduced motion, responsive text fit, interactive desktop preview, and ACC playground");
 } finally {
   await browser.close();
 }
@@ -150,6 +150,146 @@ async function assertPageFit(page, specimen) {
     return bad;
   });
   assert.deepEqual(overflows, [], "Unexpected overflow at " + specimen);
+}
+
+async function validateDesktopPreview(url) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("requestfailed", request => errors.push(request.url()));
+  try {
+    await page.goto(url);
+    const frame = page.frameLocator('iframe[title="Polar Stream Mini Mock"]');
+    const samples = frame.locator("#sample-status");
+    await samples.filter({ hasText: /[1-9]\d* ECG/ }).waitFor({ timeout: 5000 });
+    await frame.getByRole("button", { name: "Stop mock" }).click();
+    assert.equal(await samples.textContent(), "0");
+    assert.equal(await frame.locator("#lsl-status").textContent(), "Off");
+    await frame.getByLabel("Stream name").fill("Preview test");
+    await frame.getByRole("button", { name: "Start mock" }).click();
+    await samples.filter({ hasText: /[1-9]\d* ECG/ }).waitFor();
+
+    await frame.getByRole("button", { name: /Add more metrics/ }).click();
+    const metrics = frame.getByRole("dialog");
+    await metrics.locator('input[value="rmssd"]').check();
+    await page.keyboard.press("Escape");
+    assert.equal(await metrics.isVisible(), false);
+    assert.equal(await frame.locator("#signal-list").getByText("RMSSD", { exact: true }).isVisible(), true);
+    await frame.getByRole("checkbox", { name: "All-in-one" }).check();
+    await frame.locator("#lsl-status").filter({ hasText: /Publishing 10 LSL streams/ }).waitFor();
+    await frame.getByRole("button", { name: "Toggle theme" }).click();
+    assert.equal(await frame.locator("html").getAttribute("data-theme"), "dark");
+    assert.equal(await page.locator('iframe[title="Polar Stream Mini Mock"]')
+      .evaluate(node => getComputedStyle(node).colorScheme), "dark");
+
+    const heading = page.getByRole("heading", { name: "Polar Stream Mini", exact: true });
+    const title = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    const headingBox = await heading.boundingBox();
+    await page.mouse.move(title.x + 10, title.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(headingBox.x + 20, headingBox.y + 12, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector("#title").hasAttribute("data-preview-avoid"));
+    const moved = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    assert.ok(moved.x < title.x - 100, "the window follows a title-bar drag");
+    assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
+    await frame.getByRole("button", { name: "Move preview window" }).press("Home");
+    await page.waitForFunction(() => !document.querySelector("#title").hasAttribute("data-preview-avoid"));
+    assert.ok(Math.abs((await frame.getByRole("button", { name: "Move preview window" }).boundingBox()).x - title.x) < 2);
+
+    const pipeline = page.getByRole("heading", { name: "How it works", exact: true });
+    const textStart = () => pipeline.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().left;
+    });
+    const originalTextX = await textStart();
+    const pipelineBox = await pipeline.boundingBox();
+    await page.mouse.move(title.x + 10, title.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(pipelineBox.x + 16, pipelineBox.y + 15, { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(() => document.querySelector("#pipeline-title").dataset.previewAvoid === "wrap");
+    const floating = page.locator(".preview-window.is-floating");
+    const floatedBox = await floating.boundingBox();
+    assert.ok(await textStart() > floatedBox.x + floatedBox.width, "the heading reflows beside the window");
+    if (process.env.POLAR_DOCS_SCREENSHOT) {
+      await page.screenshot({ path: "target/ui-qa/polar-preview-floating.png" });
+    }
+
+    await frame.getByRole("button", { name: "Move preview window" }).press("ArrowUp");
+    assert.ok((await floating.boundingBox()).y <= floatedBox.y - 20);
+    const grip = await frame.locator('[data-resize-direction="SouthEast"]').boundingBox();
+    await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + grip.width / 2 + 48, grip.y + grip.height / 2, { steps: 8 });
+    await page.mouse.up();
+    assert.ok((await floating.boundingBox()).width >= floatedBox.width + 40);
+    const position = page.getByRole("combobox", { name: "Move preview window" });
+    await position.selectOption("bottom-right");
+    const corner = await floating.boundingBox();
+    assert.ok(corner.x + corner.width >= 1439 && corner.y + corner.height >= 899);
+    await page.getByRole("button", { name: "Return preview here" }).click();
+    await page.waitForFunction(() => !document.querySelector("#pipeline-title").hasAttribute("data-preview-avoid"));
+    assert.equal(await textStart(), originalTextX);
+
+    await frame.getByRole("button", { name: "Open new mini node" }).click();
+    const device = page.frameLocator('iframe[title="Polar Stream Mini"]');
+    await device.getByRole("button", { name: "Scan" }).click();
+    await device.getByLabel("Device", { exact: true }).selectOption({ label: "Simulated Polar H10 (-52 dBm)" });
+    await device.getByRole("button", { name: "Connect", exact: true }).click();
+    await device.locator("#sample-status").filter({ hasText: /[1-9]\d* ECG/ }).waitFor();
+    assert.equal(await device.getByRole("img", { name: /Device battery: 84%/ }).isVisible(), true);
+    await device.getByRole("button", { name: "Disconnect" }).click();
+    assert.equal(await device.locator("#lsl-status").textContent(), "Off");
+    await device.getByRole("button", { name: "Close", exact: true }).click();
+    await device.locator("body").waitFor({ state: "detached" });
+
+    await frame.getByRole("button", { name: "Minimize" }).click();
+    assert.equal(await frame.locator("body").isVisible(), false);
+    await page.getByRole("button", { name: "Restore app preview" }).click();
+    assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
+
+    await page.setViewportSize({ width: 320, height: 640 });
+    await assertPageFit(page, "desktop preview at 320 px");
+    await frame.getByRole("button", { name: /Add more metrics/ }).click();
+    assert.equal(await frame.getByRole("dialog").isVisible(), true);
+    await page.keyboard.press("Escape");
+    await frame.getByRole("button", { name: "Close", exact: true }).click();
+    await page.getByRole("button", { name: "Open app preview" }).click();
+    await samples.filter({ hasText: /[1-9]\d* ECG/ }).waitFor();
+    assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+
+  const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    await phone.goto(url);
+    const title = phone.frameLocator('iframe[title="Polar Stream Mini Mock"]')
+      .getByRole("button", { name: "Move preview window" });
+    await title.scrollIntoViewIfNeeded();
+    const box = await title.boundingBox();
+    const session = await phone.context().newCDPSession(phone);
+    const x = Math.round(box.x + 12);
+    const y = Math.round(box.y + 14);
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 100 }] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    const floated = phone.locator(".preview-window.is-floating");
+    await floated.waitFor();
+    assert.ok((await title.boundingBox()).y <= box.y - 70);
+    const bounds = await floated.boundingBox();
+    const nav = await phone.locator(".sidebar nav").boundingBox();
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 390 && bounds.y + bounds.height <= nav.y + 1);
+    await assertPageFit(phone, "floating desktop preview on a touch phone");
+    if (process.env.POLAR_DOCS_SCREENSHOT) {
+      await phone.screenshot({ path: "target/ui-qa/polar-preview-phone.png" });
+    }
+  } finally {
+    await phone.close();
+  }
 }
 
 async function validatePlayground(url) {

@@ -5,7 +5,8 @@
   "description": "UI validation and Tauri packaging for Polar Stream Mini",
   "type": "module",
   "scripts": {
-    "validate:docs": "node scripts/validate_docs.mjs"
+    "sync:preview": "node scripts/sync_desktop_preview.mjs",
+    "validate:docs": "node scripts/sync_desktop_preview.mjs --check && node scripts/validate_docs.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.11.4",
