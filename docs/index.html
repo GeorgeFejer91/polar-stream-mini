@@ -49,80 +49,99 @@
 
       <section id="how-it-works" tabindex="-1" aria-labelledby="pipeline-title">
         <h2 id="pipeline-title">How it works</h2>
-        <!-- Adapted from the Pulsraum H10 transfer scene. See assets/polar-h10.LICENSE. -->
-        <svg id="h10-transfer" class="h10-transfer" viewBox="0 16 320 112" width="320" height="112" role="img" aria-labelledby="h10-transfer-title">
-          <title id="h10-transfer-title">A Polar H10 sends ECG over Bluetooth to Polar Stream Mini. The display shows an example of 72 beats per minute.</title>
-          <defs>
-            <image id="h10-belt" href="assets/polar-h10.webp" width="560" height="221"/>
-            <mask id="h10-pod-whites" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="221">
-              <use href="#h10-belt"/>
-            </mask>
-          </defs>
-          <g transform="translate(11 49) scale(.178)">
-            <use href="#h10-belt"/>
-            <rect class="h10-pod-pulse" mask="url(#h10-pod-whites)" x="143" y="104" width="188" height="83"/>
-          </g>
-          <g id="h10-link">
-            <path stroke="var(--muted)" stroke-dasharray="2 5" d="M121 72h17m21 0h19"/>
-            <path d="m142 65 13 13-8 6V59l8 7-13 13"/>
-          </g>
-          <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
-          <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119m-111-7h2m5 0h2m5 0h2"/>
-          <path stroke="var(--rule)" stroke-width="1" d="M190 81h105"/>
-          <text x="294" y="61" text-anchor="end" font-size="15" fill="currentColor" stroke="none">72/min</text>
-          <path class="h10-trace" pathLength="100" d="M191 81h12q4-6 9 0h4l4 5 5-23 5 32 5-14h6q7-10 15 0h6l4 4 4-18 4 25 4-11h15"/>
-        </svg>
-        <svg id="h10-breathing" class="h10-transfer h10-breathing" viewBox="0 16 320 112" width="320" height="112" role="img" aria-labelledby="h10-breathing-title">
-          <title id="h10-breathing-title">The Polar H10 expands on inhalation with a blue glow and contracts on exhalation with an orange glow. Three simulated accelerometer traces in milli-g match the sensor axes: X is vertical, Y runs along the strap, and Z points out from the pod face.</title>
-          <svg x="3" y="48.4" width="116" height="47.2" viewBox="0 0 344 140" overflow="hidden">
+        <!-- Adapted from the Pulsraum H10 transfer scene and organ icons. See assets/polar-h10.LICENSE. -->
+        <div class="h10-illustrations">
+          <svg id="h10-transfer" class="h10-transfer" viewBox="0 8 314 128" width="314" height="128" role="img" aria-labelledby="h10-transfer-title">
+            <title id="h10-transfer-title">A beating heart above the Polar H10. The strap sends ECG over Bluetooth to Polar Stream Mini. The display shows an example of 72 beats per minute.</title>
             <defs>
-              <image id="h10-breath-frames" class="h10-breath-frames" href="assets/polar-h10-breathing.webp" width="344" height="6860"/>
-              <mask id="h10-breath-pod-whites" maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="140">
-                <use href="#h10-breath-frames"/>
+              <image id="h10-belt" href="assets/polar-h10.webp" width="560" height="221"/>
+              <mask id="h10-pod-whites" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="221">
+                <use href="#h10-belt"/>
               </mask>
             </defs>
-            <use href="#h10-breath-frames"/>
-            <rect class="h10-breath-glow" mask="url(#h10-breath-pod-whites)" x="98" y="62" width="104" height="52"/>
-          </svg>
-          <g class="h10-breath-axes">
-            <g data-axis="X">
-              <path d="M52 82v28m-3-4 3 4 3-4"/>
-              <text x="52" y="122" text-anchor="middle">X</text>
+            <use class="h10-heart" href="assets/h10-organs.svg#heart" x="44" y="12" width="33" height="33"/>
+            <g transform="translate(11 49) scale(.178)">
+              <use href="#h10-belt"/>
+              <rect class="h10-pod-pulse" mask="url(#h10-pod-whites)" x="143" y="104" width="188" height="83"/>
             </g>
-            <g data-axis="Y">
-              <path d="M52 82l-35-7m4-2-4 2 3 4"/>
-              <text x="6" y="78">Y</text>
+            <g id="h10-link">
+              <path stroke="var(--muted)" stroke-dasharray="2 5" d="M121 72h17m21 0h19"/>
+              <path d="m142 65 13 13-8 6V59l8 7-13 13"/>
             </g>
-            <g data-axis="Z">
-              <path d="M52 82l-23 23m1-5-1 5 5-1"/>
-              <text x="19" y="115">Z</text>
-            </g>
-            <circle cx="52" cy="82" r="2" fill="var(--paper)" stroke-width="1"/>
-          </g>
-          <text class="h10-inhale h10-phase" x="112" y="112" text-anchor="end">Inhale</text>
-          <text class="h10-exhale h10-phase" x="112" y="112" text-anchor="end">Exhale</text>
-          <use href="#h10-link"/>
-          <g class="h10-acc-plot">
             <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
-            <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119"/>
-            <text class="h10-acc-heading" x="242.5" y="43" text-anchor="middle">Simulated ACC</text>
-            <path stroke="var(--rule)" stroke-width="1" d="M206 60h88m-88 20h88m-88 20h88"/>
-            <!-- One simulated breath from output-previews.js at 3.5–7.6 s. Baselines are 0, 0 and 1000 mG, with a common vertical scale. -->
-            <g data-axis="X">
-              <text x="193" y="64">X</text>
-              <path d="M206 64.8L210.3 64.8L214.6 64.2L218.9 63.4L223.2 62.2L227.5 61L231.8 59.6L236 58.2L240.3 57L244.6 56.2L248.9 55.6L253.2 55.6L257.5 55.8L261.8 56.6L266.1 57.4L270.4 58.6L274.7 59.8L279 61L283.3 62.2L287.6 63L291.9 63.6L294 63.8"/>
-            </g>
-            <g data-axis="Y">
-              <text x="193" y="84">Y</text>
-              <path d="M206 83.4L210.3 83.2L214.6 83L218.9 82.4L223.2 81.6L227.5 80.6L231.8 79.6L236 78.6L240.3 77.8L244.6 77.2L248.9 77L253.2 76.8L257.5 77L261.8 77.6L266.1 78.2L270.4 79L274.7 80L279 80.8L283.3 81.6L287.6 82.2L291.9 82.6L294 82.6"/>
-            </g>
-            <g data-axis="Z">
-              <text x="193" y="104">Z</text>
-              <path d="M206 108.2L210.3 108L214.6 107.2L218.9 105.6L223.2 103.6L227.5 101.2L231.8 98.6L236 96.2L240.3 94.2L244.6 92.6L248.9 91.8L253.2 91.8L257.5 92.4L261.8 93.6L266.1 95.6L270.4 97.8L274.7 100.2L279 102.4L283.3 104.6L287.6 106.2L291.9 107.2L294 107.6"/>
-            </g>
-            <path class="h10-acc-cursor" d="M206 50v58" stroke-width="1"/>
-          </g>
-        </svg>
+            <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119m-111-7h2m5 0h2m5 0h2"/>
+            <path stroke="var(--rule)" stroke-width="1" d="M190 81h105"/>
+            <text x="294" y="61" text-anchor="end" font-size="15" fill="currentColor" stroke="none">72/min</text>
+            <path class="h10-trace" pathLength="100" d="M191 81h12q4-6 9 0h4l4 5 5-23 5 32 5-14h6q7-10 15 0h6l4 4 4-18 4 25 4-11h15"/>
+          </svg>
+          <figure id="h10-breathing" class="h10-breathing" role="img" aria-label="Lungs and the Polar H10 strap expand during a simulated breath. The first screen shows simulated accelerometer readings in milli-g along the three axes marked on the pod. An arrow leads to a second screen showing the breathing waveform derived by projecting those readings onto one axis.">
+            <svg class="h10-breath-input" viewBox="0 8 314 128" width="314" height="128" aria-hidden="true">
+              <use class="h10-lungs" href="assets/h10-organs.svg#lungs" x="44" y="12" width="33" height="33"/>
+              <svg x="3" y="48.4" width="116" height="47.2" viewBox="0 0 344 140" overflow="hidden">
+                <defs>
+                  <image id="h10-breath-frames" class="h10-breath-frames" href="assets/polar-h10-breathing.webp" width="344" height="6860"/>
+                  <mask id="h10-breath-pod-whites" maskUnits="userSpaceOnUse" x="0" y="0" width="344" height="140">
+                    <use href="#h10-breath-frames"/>
+                  </mask>
+                </defs>
+                <use href="#h10-breath-frames"/>
+                <rect class="h10-breath-glow" mask="url(#h10-breath-pod-whites)" x="98" y="62" width="104" height="52"/>
+              </svg>
+              <g class="h10-breath-axes">
+                <g data-axis="X">
+                  <path d="M52 82v28m-3-4 3 4 3-4"/>
+                  <text x="52" y="122" text-anchor="middle">X</text>
+                </g>
+                <g data-axis="Y">
+                  <path d="M52 82l-35-7m4-2-4 2 3 4"/>
+                  <text x="6" y="78">Y</text>
+                </g>
+                <g data-axis="Z">
+                  <path d="M52 82l-23 23m1-5-1 5 5-1"/>
+                  <text x="19" y="115">Z</text>
+                </g>
+                <circle cx="52" cy="82" r="2" fill="var(--paper)" stroke-width="1"/>
+              </g>
+              <text class="h10-inhale h10-phase" x="112" y="112" text-anchor="end">Inhale</text>
+              <text class="h10-exhale h10-phase" x="112" y="112" text-anchor="end">Exhale</text>
+              <use href="#h10-link"/>
+              <g class="h10-acc-plot">
+                <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
+                <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119"/>
+                <text class="h10-acc-heading" x="242.5" y="43" text-anchor="middle">Raw ACC (mG)</text>
+                <path stroke="var(--rule)" stroke-width="1" d="M204 60h56m-56 20h56m-56 20h56"/>
+                <!-- Static fallback for the 3.5–7.6 s clip in output-previews.js. -->
+                <g data-axis="X">
+                  <text x="193" y="64">X</text>
+                  <path class="h10-acc-wave" d="M204 64.8L209.5 64.2L214.9 62.2L220.4 59.6L225.9 57L231.3 55.6L236.8 55.8L242.2 57.4L247.7 59.8L253.2 62.2L258.6 63.6L260 63.8"/>
+                  <text class="h10-acc-readout" x="294" y="64" text-anchor="end">-24</text>
+                </g>
+                <g data-axis="Y">
+                  <text x="193" y="84">Y</text>
+                  <path class="h10-acc-wave" d="M204 83.4L209.5 83L214.9 81.6L220.4 79.6L225.9 77.8L231.3 77L236.8 77L242.2 78.2L247.7 80L253.2 81.6L258.6 82.6L260 82.6"/>
+                  <text class="h10-acc-readout" x="294" y="84" text-anchor="end">-17</text>
+                </g>
+                <g data-axis="Z">
+                  <text x="193" y="104">Z</text>
+                  <path class="h10-acc-wave" d="M204 108.2L209.5 107.2L214.9 103.6L220.4 98.6L225.9 94.2L231.3 91.8L236.8 92.4L242.2 95.6L247.7 100.2L253.2 104.6L258.6 107.2L260 107.6"/>
+                  <text class="h10-acc-readout" x="294" y="104" text-anchor="end">959</text>
+                </g>
+                <path class="h10-acc-cursor" d="M204 50v58" stroke-width="1"/>
+              </g>
+            </svg>
+            <svg class="h10-breath-arrow" viewBox="0 0 34 20" width="34" height="20" aria-hidden="true">
+              <path d="M6 10h22m-6-5 6 5-6 5"/>
+            </svg>
+            <svg class="h10-breath-output" viewBox="0 31 124 82" width="124" height="82" aria-hidden="true">
+              <rect fill="var(--paper)" x="1" y="32" width="122" height="80" rx="5"/>
+              <path stroke="var(--muted)" stroke-width="1.3" d="M2 47h120"/>
+              <text x="62" y="43" text-anchor="middle">Derived breathing</text>
+              <path stroke="var(--rule)" stroke-width="1" d="M10 81h104"/>
+              <path class="h10-breath-wave" d="M10 104L20.1 101.2L30.3 91.2L40.4 77.5L50.6 65.1L60.7 58.5L70.9 59.9L81 68.5L91.2 81.1L101.3 93.1L111.5 100.2L114 101.2"/>
+              <path class="h10-acc-cursor" d="M10 50v58" stroke-width="1"/>
+            </svg>
+          </figure>
+        </div>
         <div class="pipeline">
           <article>
             <h3 id="device-signals">1. H10 sensor</h3>

@@ -74,25 +74,50 @@ p { max-inline-size: 70ch; }
 [data-preview-avoid="clear"] { opacity: 0; pointer-events: none; }
 .quickstart { margin-block-start: var(--stretch-gap); color: var(--muted); }
 
-.h10-transfer {
-  display: block;
-  inline-size: min(100%, 31rem);
-  block-size: auto;
+.h10-illustrations {
+  display: grid;
+  grid-template-columns: minmax(0, 314fr) minmax(0, 34fr) minmax(0, 124fr);
+  inline-size: min(100%, 46rem);
   margin-inline: auto;
+}
+.h10-illustrations svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.h10-pod-pulse { fill: color-mix(in srgb, var(--accent) 76%, white); stroke: none; opacity: 0; }
+.h10-transfer, .h10-breathing > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.h10-transfer { grid-column: 1; }
+.h10-pod-pulse { fill: color-mix(in srgb, var(--accent) 76%, white); stroke: none; opacity: var(--h10-beat, 0); }
 .h10-trace { stroke: var(--accent); stroke-width: 2.2; }
+@property --h10-beat { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --h10-breath-time { syntax: '<number>'; inherits: true; initial-value: 0; }
 .h10-breathing {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  grid-template-areas: "input arrow output";
+  align-items: center;
   --h10-breath-time: 0;
   /* The Pulsraum frames already ease between contracted and expanded poses. */
   --h10-expansion: min(calc(2 * var(--h10-breath-time)), calc(2 - 2 * var(--h10-breath-time)));
 }
+.h10-breath-input { grid-area: input; --cursor-travel: 56px; }
+.h10-breath-arrow { grid-area: arrow; color: var(--muted); }
+.h10-breath-output { grid-area: output; --cursor-travel: 104px; }
+.h10-heart, .h10-lungs {
+  stroke: none;
+  fill: currentColor;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.h10-heart { color: var(--accent); transform: scale(calc(1 + .2 * var(--h10-beat))); }
+.h10-lungs { color: #126ca2; transform: scale(calc(.83 + .23 * var(--h10-expansion))); }
 .h10-breath-frames { transform: translateY(calc(-140px * round(nearest, calc(var(--h10-expansion) * 48), 1))); }
 .h10-breath-glow {
   fill: color-mix(in srgb, var(--h10-glow, #47b4ff), white calc(22% * var(--h10-expansion)));
@@ -109,13 +134,15 @@ p { max-inline-size: 70ch; }
 }
 .h10-breathing text { fill: currentColor; stroke: none; font-size: 11px; }
 .h10-breathing [data-axis] text { font-weight: 700; }
+.h10-acc-readout { font-variant-numeric: tabular-nums; }
+.h10-breath-wave { stroke: #126ca2; stroke-width: 2.2; }
 .h10-phase { font-weight: 700; }
 .h10-inhale { visibility: var(--h10-inhale, hidden); color: #126ca2; }
 .h10-exhale { visibility: var(--h10-exhale, hidden); color: #9c460f; }
 .h10-acc-cursor {
   visibility: var(--h10-cursor, hidden);
   stroke: var(--muted);
-  transform: translateX(calc(88px * var(--h10-breath-time)));
+  transform: translateX(calc(var(--cursor-travel) * var(--h10-breath-time)));
 }
 
 .pipeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--rule); margin-block-start: 1.25rem; }
@@ -182,8 +209,23 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
 @media (max-width: 30rem) {
   .catalog-controls { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 57rem) {
+  .h10-illustrations {
+    inline-size: min(100%, 31rem);
+    grid-template-columns: minmax(0, 181fr) minmax(0, 133fr);
+  }
+  .h10-transfer { grid-column: 1 / -1; }
+  .h10-breathing { grid-template-areas: "input input" ". arrow" ". output"; }
+  .h10-breathing > .h10-breath-arrow {
+    inline-size: 1.35rem;
+    block-size: 1.35rem;
+    margin-inline-start: calc(100% * 62 / 133 - .675rem);
+    transform: rotate(90deg);
+  }
+  .h10-breathing > .h10-breath-output { inline-size: calc(100% * 124 / 133); }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .h10-transfer { --cycle: 3.8s; }
+  .h10-transfer[data-visible="true"] { --cycle: 3.8s; animation: pulse-h10-pod var(--cycle) linear infinite; }
   .h10-breathing[data-visible="true"] {
     --cycle: 4.1s;
     --h10-cursor: visible;
@@ -193,9 +235,7 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
     stroke-dasharray: 100;
     animation: draw-h10-trace var(--cycle) linear infinite;
   }
-  .h10-transfer[data-visible="true"] .h10-pod-pulse { animation: pulse-h10-pod var(--cycle) linear infinite; }
-  :is(.previews-paused, .page-hidden) .h10-breathing,
-  :is(.previews-paused, .page-hidden) .h10-transfer[data-visible="true"] :is(.h10-trace, .h10-pod-pulse) {
+  :is(.previews-paused, .page-hidden) :is(.h10-breathing, .h10-transfer, .h10-trace) {
     animation-play-state: paused;
   }
 }
@@ -220,8 +260,8 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
   to { stroke-dashoffset: 0; opacity: 0; }
 }
 @keyframes pulse-h10-pod {
-  0%, 22%, 39%, 70%, 87%, 100% { opacity: 0; }
-  27.1%, 30%, 75.4%, 78% { opacity: 1; }
+  0%, 22%, 39%, 70%, 87%, 100% { --h10-beat: 0; }
+  27.1%, 30%, 75.4%, 78% { --h10-beat: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }

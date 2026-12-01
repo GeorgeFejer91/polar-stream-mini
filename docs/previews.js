@@ -21,7 +21,57 @@ const eventIds = new Set(["adr_axis_difference_event", "signal_status", "all_in_
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) entry.target.dataset.visible = String(entry.isIntersecting);
 });
-for (const scene of document.querySelectorAll(".h10-transfer")) observer.observe(scene);
+for (const scene of document.querySelectorAll(".h10-transfer, .h10-breathing")) observer.observe(scene);
+
+const h10Breathing = document.querySelector("figure.h10-breathing");
+if (h10Breathing) prepareH10Breathing(h10Breathing);
+
+function prepareH10Breathing(scene) {
+  const channels = ["x", "y", "z"].map(axis => traces["raw_acc_" + axis].samples
+    .filter(([seconds]) => seconds >= 3.5 && seconds <= 7.6));
+  const samples = channels[0].map((_, index) => channels.map(channel => channel[index][1]));
+  const last = samples.length - 1;
+  const readouts = [...scene.querySelectorAll(".h10-acc-readout")];
+
+  const path = (left, span, heightAt) => samples.map((row, index) => (
+    (index === 0 ? "M" : "L") + (left + span * index / last).toFixed(1) + " " + heightAt(row, index).toFixed(1)
+  )).join("");
+  const baselines = [0, 0, 1000];
+  scene.querySelectorAll(".h10-acc-wave").forEach((trace, axis) => {
+    const center = 60 + axis * 20;
+    trace.setAttribute("d", path(204, 56, row => center - (row[axis] - baselines[axis]) / 5));
+  });
+
+  // Use the change from the first trough to the inhale peak as the projection axis.
+  const origin = samples[0];
+  const direction = samples[Math.round(last / 2)].map((value, axis) => value - origin[axis]);
+  const length = Math.hypot(...direction) || 1;
+  const projected = samples.map(row => row.reduce(
+    (sum, value, axis) => sum + (value - origin[axis]) * direction[axis] / length, 0,
+  ));
+  const low = Math.min(...projected);
+  const span = Math.max(...projected) - low || 1;
+  scene.querySelector(".h10-breath-wave").setAttribute("d", path(10, 104, (_, index) =>
+    104 - 46 * (projected[index] - low) / span));
+
+  scene.addEventListener("animationstart", event => {
+    if (event.target !== scene || event.animationName !== "run-h10-breath") return;
+    const playback = scene.getAnimations().find(animation => animation.animationName === event.animationName);
+    if (!playback) return;
+    let previous = -1;
+    function updateReadouts() {
+      if (playback.playState === "idle") return;
+      const progress = playback.effect.getComputedTiming().progress ?? 0;
+      const index = Math.min(last, Math.floor(progress * last));
+      if (index !== previous) {
+        readouts.forEach((readout, axis) => { readout.textContent = samples[index][axis]; });
+        previous = index;
+      }
+      requestAnimationFrame(updateReadouts);
+    }
+    updateReadouts();
+  });
+}
 
 export function makePreview(metric) {
   const group = document.createElement("div");

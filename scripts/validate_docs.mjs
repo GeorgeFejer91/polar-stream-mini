@@ -59,6 +59,10 @@ try {
   await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, h10Svg);
   const breathing = page.locator("#how-it-works").getByRole("img", { name: /Polar H10.*simulated accelerometer/ });
   assert.equal(await breathing.count(), 1, "How it works includes the H10 breathing animation");
+  assert.equal(await h10.locator(".h10-heart").count(), 1, "a heart appears above the ECG strap");
+  assert.equal(await breathing.locator(".h10-lungs").count(), 1, "lungs appear above the ACC strap");
+  assert.equal(await breathing.locator(".h10-acc-readout").count(), 3, "the ACC display shows three numeric values");
+  assert.equal(await breathing.locator(".h10-breath-wave").count(), 1, "the derived breathing waveform has its own display");
   for (const axis of ["X", "Y", "Z"]) {
     assert.equal(await breathing.locator(`[data-axis="${axis}"]`).count(), 2, `${axis} appears on both the pod and the ACC display`);
   }
@@ -67,6 +71,10 @@ try {
   assert.ok(Math.abs(gap) < 1, "the ACC illustration sits directly below the ECG illustration");
   await breathing.scrollIntoViewIfNeeded();
   await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, breathingSvg);
+  await page.waitForFunction(svg => {
+    const readings = [...svg.querySelectorAll(".h10-acc-readout")].map(node => Number(node.textContent));
+    return readings.every(Number.isFinite) && readings[2] !== 959;
+  }, breathingSvg);
   await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
   await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
   const playgroundLink = page.getByRole("link", { name: "Open ACC breathing playground" });
