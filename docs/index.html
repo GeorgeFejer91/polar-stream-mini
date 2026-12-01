@@ -6,11 +6,11 @@
   <meta name="description" content="How Polar Stream Mini turns Polar H10 ECG, acceleration, heart rate and RR intervals into Lab Streaming Layer outputs, with animated examples.">
   <title>Polar Stream Mini — H10 to LSL</title>
   <link rel="icon" href="polar.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=h10-2">
+  <link rel="stylesheet" href="styles.css?v=h10-flow">
   <link rel="stylesheet" href="breathing/playground.css?v=connect-logo">
   <script defer src="metric-catalog.js"></script>
-  <script type="module" src="site.js?v=h10-2"></script>
-  <script type="module" src="desktop-preview.js"></script>
+  <script type="module" src="site.js?v=h10-flow"></script>
+  <script type="module" src="desktop-preview.js?v=h10-flow"></script>
   <script type="module" src="breathing/playground.js?v=connect-logo"></script>
 </head>
 <body>
@@ -20,7 +20,6 @@
       <a class="brand" href="#overview"><img src="polar.svg" width="32" height="32" alt=""><span>Polar Stream Mini</span></a>
       <nav aria-label="On this page">
         <a href="#overview" aria-current="location"><span>In a nutshell</span></a>
-        <a href="#how-it-works"><span>How it works</span></a>
         <a href="#metrics"><span>Outputs</span></a>
         <a href="#acc-breathing"><span>Breathing Playground</span></a>
         <a href="#references"><span>References</span></a>
@@ -47,12 +46,8 @@
           </figure>
         </div>
         <p class="quickstart" id="setup">Open the app, select your H10, and choose the signals you want to publish. Start <strong>Mock</strong> to test LSL with synthetic data. Record streams with <a href="https://github.com/labstreaminglayer/App-LabRecorder">LabRecorder</a>.</p>
-      </section>
-
-      <section id="how-it-works" tabindex="-1" aria-labelledby="pipeline-title">
-        <h2 id="pipeline-title">How it works</h2>
         <!-- Adapted from the Pulsraum H10 transfer scene and organ icons. See assets/polar-h10.LICENSE. -->
-        <div class="h10-illustrations">
+        <div id="how-it-works" class="h10-illustrations" role="group" aria-label="Polar H10 signal illustrations" tabindex="-1">
           <svg id="h10-transfer" class="h10-transfer" viewBox="0 8 314 128" width="314" height="128" role="img" aria-labelledby="h10-transfer-title">
             <title id="h10-transfer-title">A beating heart above the Polar H10. The strap sends ECG over Bluetooth to Polar Stream Mini. The display shows an example of 72 beats per minute.</title>
             <defs>
@@ -148,20 +143,81 @@
             </svg>
           </figure>
         </div>
-        <div class="pipeline">
-          <article>
-            <h3 id="device-signals">1. H10 sensor</h3>
-            <p>The strap electrodes capture a single-channel ECG in µV at 130 Hz. The accelerometer measures X, Y and Z in milli-g. Polar supports several accelerometer rates. Mini requests 200 Hz. The standard heart-rate service supplies beats per minute and beat-to-beat RR intervals. <span data-refs="polar bluetooth"></span></p>
-          </article>
-          <article>
-            <h3>2. Bluetooth to Rust</h3>
-            <p>The app connects through Bluetooth Low Energy. It subscribes to the Polar Measurement Data (PMD) characteristic and starts ECG and accelerometer measurements through the PMD control point. Rust decodes the notification batches and sensor timestamps. It also decodes standard Heart Rate Measurement notifications and converts RR ticks to milliseconds. <span data-refs="polar bluetooth"></span></p>
-          </article>
-          <article>
-            <h3 id="recording">3. Rust to LSL</h3>
-            <p>The native app publishes an ECG outlet and a three-channel ACC outlet through liblsl. It maps the newest sample in each PMD batch onto the host LSL clock. LSL derives earlier sample times from the nominal rate. Heart-rate and RR outlets update on receipt. Selected metrics and link events publish to their own outlets. <span data-refs="kothe"></span></p>
-          </article>
-        </div>
+        <h3 id="pipeline-title">From H10 to LSL</h3>
+        <figure class="pipeline" aria-labelledby="pipeline-title">
+          <ol class="pipeline-flow" role="list">
+            <li class="pipeline-stage">
+              <div class="pipeline-mark" aria-hidden="true">
+                <img src="assets/polar-h10.webp" width="560" height="221" alt="">
+              </div>
+              <div class="pipeline-copy">
+                <h4 id="device-signals"><span>Polar H10</span></h4>
+                <ul role="list">
+                  <li><span>ECG · 1 ch · 130 Hz · µV</span></li>
+                  <li><span>ACC X/Y/Z · mg · 200 Hz requested</span></li>
+                  <li><span>Heart rate (bpm) + RR intervals</span></li>
+                </ul>
+              </div>
+            </li>
+            <li class="pipeline-stage">
+              <div class="pipeline-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="34" height="34">
+                  <path stroke="#126ca2" d="M16 3v26l7-7L9 9m7-6 7 7L9 23"/>
+                </svg>
+              </div>
+              <div class="pipeline-copy">
+                <h4><span>Bluetooth LE</span></h4>
+                <ul role="list">
+                  <li><span>Polar PMD · ECG + ACC</span></li>
+                  <li><span>Heart Rate Service · HR + RR</span></li>
+                </ul>
+              </div>
+            </li>
+            <li class="pipeline-stage">
+              <div class="pipeline-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="34" height="34">
+                  <circle cx="16" cy="16" r="11"/>
+                  <path d="M16 2v3m0 22v3M2 16h3m22 0h3M6 6l2 2m16 16 2 2M6 26l2-2M24 8l2-2M12 22V10h5a3 3 0 0 1 0 6h-5m5 0 4 6"/>
+                </svg>
+                <svg viewBox="0 0 32 32" width="34" height="34">
+                  <circle cx="19" cy="11" r="8" stroke="#9c460f"/>
+                  <circle cx="12" cy="21" r="8" stroke="#126ca2"/>
+                  <circle cx="26" cy="15" r="2" fill="#9c460f" stroke="none"/>
+                  <circle cx="5" cy="17" r="2" fill="#126ca2" stroke="none"/>
+                </svg>
+              </div>
+              <div class="pipeline-copy">
+                <h4><span>Rust + Tauri</span></h4>
+                <ul role="list">
+                  <li><span>Decode batches + sensor time</span></li>
+                  <li><span>Convert RR ticks to ms</span></li>
+                </ul>
+              </div>
+            </li>
+            <li class="pipeline-stage">
+              <div class="pipeline-mark" aria-hidden="true">
+                <svg class="pipeline-streams" viewBox="0 0 80 38" width="80" height="38">
+                  <path stroke="var(--muted)" stroke-dasharray="2 3" d="M46 2v34"/>
+                  <path stroke="var(--accent)" d="M2 8h11l3-3 3 3h7l4 4 4-10 4 12 4-6h36m-3-3 3 3-3 3"/>
+                  <path stroke="#126ca2" d="M2 21h7c8 0 8-7 16-7s10 12 20 12 11-5 17-5h16m-3-3 3 3-3 3"/>
+                  <path stroke="#9c460f" d="M2 34h76m-3-3 3 3-3 3"/>
+                  <g fill="#9c460f" stroke="none">
+                    <circle cx="12" cy="34" r="2.5"/><circle cx="32" cy="34" r="2.5"/><circle cx="55" cy="34" r="2.5"/>
+                  </g>
+                </svg>
+              </div>
+              <div class="pipeline-copy">
+                <h4 id="recording"><span>LSL streams</span></h4>
+                <ul role="list">
+                  <li><span>liblsl · batch end → host clock</span></li>
+                  <li><span>ECG, ACC, HR + RR</span></li>
+                  <li><span>Derived metrics + link events</span></li>
+                </ul>
+              </div>
+            </li>
+          </ol>
+          <figcaption class="pipeline-sources" data-refs="polar bluetooth kothe"></figcaption>
+        </figure>
         <details class="recording-notes">
           <summary><span>Outlet names, recording and device status</span></summary>
           <div class="notes">

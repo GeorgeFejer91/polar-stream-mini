@@ -38,9 +38,9 @@ try {
   assert.deepEqual(references.map(reference => reference.id).sort(), citations);
   assert.ok(references.every(reference => reference.href?.startsWith("https://")));
   assert.deepEqual(await page.locator("main > section").evaluateAll(sections => sections.map(section => section.id)),
-    ["overview", "how-it-works", "metrics", "acc-breathing", "references"]);
+    ["overview", "metrics", "acc-breathing", "references"]);
   assert.deepEqual(await page.getByRole("navigation", { name: "On this page" }).getByRole("link").allTextContents(),
-    ["In a nutshell", "How it works", "Outputs", "Breathing Playground", "References"]);
+    ["In a nutshell", "Outputs", "Breathing Playground", "References"]);
   assert.equal(await page.locator(".brand img").getAttribute("src"), "polar.svg");
 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
@@ -53,15 +53,26 @@ try {
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash === "#references" && document.activeElement.id === "references");
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#references");
-  await page.getByRole("link", { name: "How it works", exact: true }).click();
-  await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#how-it-works");
-  const h10 = page.locator("#how-it-works").getByRole("img", { name: /Polar H10.*Bluetooth.*beats per minute/ });
-  assert.equal(await h10.count(), 1, "How it works includes the H10 transfer illustration");
+  await page.getByRole("link", { name: "In a nutshell", exact: true }).click();
+  await page.waitForFunction(() => location.hash === "#overview" && document.activeElement.id === "overview");
+  await page.evaluate(() => { location.hash = "#how-it-works"; });
+  await page.waitForFunction(() => document.activeElement.id === "how-it-works"
+    && document.querySelector("nav [aria-current]").hash === "#overview");
+  const overview = page.locator("#overview");
+  const flow = overview.getByRole("figure", { name: "From H10 to LSL" });
+  assert.deepEqual(await flow.getByRole("heading").allTextContents(),
+    ["Polar H10", "Bluetooth LE", "Rust + Tauri", "LSL streams"]);
+  assert.equal(await flow.locator(".pipeline-streams").count(), 1, "the flow depicts the outgoing LSL streams");
+  assert.equal(await flow.locator(".citations a").count(), 3);
+  await flow.locator(".pipeline-copy [data-text-fit]").last().waitFor();
+  assert.equal(await flow.locator(".pipeline-copy [data-text-fit=unavailable]").count(), 0);
+  const h10 = overview.getByRole("img", { name: /Polar H10.*Bluetooth.*beats per minute/ });
+  assert.equal(await h10.count(), 1, "the overview includes the H10 transfer illustration");
   await h10.scrollIntoViewIfNeeded();
   const h10Svg = await h10.elementHandle();
   await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, h10Svg);
-  const breathing = page.locator("#how-it-works").getByRole("img", { name: /Polar H10.*simulated accelerometer/ });
-  assert.equal(await breathing.count(), 1, "How it works includes the H10 breathing animation");
+  const breathing = overview.getByRole("img", { name: /Polar H10.*simulated accelerometer/ });
+  assert.equal(await breathing.count(), 1, "the overview includes the H10 breathing animation");
   assert.equal(await h10.locator(".h10-heart").count(), 1, "a heart appears above the ECG strap");
   assert.equal(await breathing.locator(".h10-lungs").count(), 1, "lungs appear above the ACC strap");
   assert.equal(await breathing.locator(".h10-acc-readout").count(), 3, "the ACC display shows three numeric values");
@@ -72,6 +83,8 @@ try {
   const breathingSvg = await breathing.elementHandle();
   const gap = await page.evaluate(([ecg, acc]) => acc.getBoundingClientRect().top - ecg.getBoundingClientRect().bottom, [h10Svg, breathingSvg]);
   assert.ok(Math.abs(gap) < 1, "the ACC illustration sits directly below the ECG illustration");
+  const breathingBox = await breathing.boundingBox();
+  assert.ok((await flow.boundingBox()).y >= breathingBox.y + breathingBox.height, "the flowchart follows both signal illustrations");
   await breathing.scrollIntoViewIfNeeded();
   await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, breathingSvg);
   await page.waitForFunction(svg => {
@@ -192,7 +205,7 @@ try {
   assert.deepEqual(errors, []);
   await validateDesktopPreview(base);
   await validatePlayground(base);
-  console.log("PASS: five sections, " + coverage.length + " outputs, " + references.length
+  console.log("PASS: four sections, the H10-to-LSL flowchart, " + coverage.length + " outputs, " + references.length
     + " bibliography entries, SVG playback, keyboard, reduced motion, responsive text fit, interactive desktop preview, and ACC playground");
 } finally {
   await browser.close();
@@ -200,7 +213,7 @@ try {
 
 async function assertPageFit(page, specimen) {
   const overflows = await page.evaluate(() => {
-    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
+    const bad = [...document.querySelectorAll(".pipeline, .pipeline-copy, .metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
       .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
       .map(node => node.id || node.className);
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
@@ -259,7 +272,8 @@ async function validateDesktopPreview(url) {
     await page.waitForFunction(() => !document.querySelector("#title").hasAttribute("data-preview-avoid"));
     assert.ok(Math.abs((await handle.boundingBox()).x - title.x) < 2);
 
-    const pipeline = page.getByRole("heading", { name: "How it works", exact: true });
+    await page.setViewportSize({ width: 1440, height: 1100 });
+    const pipeline = page.getByRole("heading", { name: "From H10 to LSL", exact: true });
     const textStart = () => pipeline.evaluate(node => {
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -317,16 +331,18 @@ async function validateDesktopPreview(url) {
     assert.ok((await floating.boundingBox()).width >= floatedBox.width + 40);
     const dragToCorner = async () => {
       const { x, y } = await handle.boundingBox();
+      const { width, height } = page.viewportSize();
       await page.mouse.move(x + 10, y + 10);
       await page.mouse.down();
-      await page.mouse.move(1438, 898, { steps: 12 });
+      await page.mouse.move(width - 2, height - 2, { steps: 12 });
       await page.mouse.up();
     };
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.install();
     await dragToCorner();
     const corner = await floating.boundingBox();
-    assert.ok(corner.x + corner.width >= 1439 && corner.y + corner.height >= 899);
+    const { width, height } = page.viewportSize();
+    assert.ok(corner.x + corner.width >= width - 1 && corner.y + corner.height >= height - 1);
     assert.equal(await page.getByRole("button", { name: "Return preview here" }).count(), 0);
     await page.clock.fastForward(18_000);
     await frame.getByLabel("Stream name").press("End");

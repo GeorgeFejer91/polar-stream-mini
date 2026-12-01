@@ -13,7 +13,7 @@ Ship a Windows x64 installer and a public [single-page signal reference](./WEBSI
   The shared runtime and publisher still contain Vernier internals. There is
   no Vernier app or installer in this workspace.
 - `docs/` owns the GitHub Pages guide with a smooth-scroll menu,
-  acquisition-to-LSL explanation, searchable animated output catalog, and
+  H10-to-LSL flowchart in the overview, searchable animated output catalog, and
   linked author–date references. Rust generates the metric definitions and
   offline preview samples. The previews use synthetic ECG, acceleration and
   RR. Transport examples show event codes. The browser visualizes checked-in

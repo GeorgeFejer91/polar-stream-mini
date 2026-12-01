@@ -24,7 +24,7 @@ const observer = new IntersectionObserver(entries => {
   }
   scheduleAvoidance();
 }, { rootMargin: "48px" });
-for (const node of main.querySelectorAll("h1, h2, h3, h4, p, summary, .bibliography li, .download, .playground-link, .catalog-controls, footer")) {
+for (const node of main.querySelectorAll("h1, h2, h3, h4, p, summary, .pipeline-copy li, .bibliography li, .download, .playground-link, .catalog-controls, footer")) {
   observer.observe(node);
 }
 document.fonts.ready.then(() => {

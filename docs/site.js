@@ -212,7 +212,7 @@ window.addEventListener("hashchange", revealFragment);
 showCurrentSection();
 revealFragment();
 
-const labels = [...document.querySelectorAll(".brand span, nav a span, .download span:first-child, .catalog-controls label > span, #pause span, summary > span")];
+const labels = [...document.querySelectorAll(".brand span, nav a span, .download span:first-child, .catalog-controls label > span, #pause span, summary > span, .pipeline-copy :is(h4, li) > span")];
 import("./pretext/layout.js").then(async ({ measureLineStats, measureNaturalWidth, prepareWithSegments }) => {
   await document.fonts.ready;
   const prepared = new Map();
