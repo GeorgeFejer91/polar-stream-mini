@@ -235,7 +235,8 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
     stroke-dasharray: 100;
     animation: draw-h10-trace var(--cycle) linear infinite;
   }
-  :is(.previews-paused, .page-hidden) :is(.h10-breathing, .h10-transfer, .h10-trace) {
+  :is(.previews-paused, .page-hidden) :is(.h10-breathing, .h10-transfer),
+  :is(.previews-paused, .page-hidden) .h10-transfer .h10-trace {
     animation-play-state: paused;
   }
 }

@@ -75,6 +75,12 @@ try {
     const readings = [...svg.querySelectorAll(".h10-acc-readout")].map(node => Number(node.textContent));
     return readings.every(Number.isFinite) && readings[2] !== 959;
   }, breathingSvg);
+  const pause = page.getByRole("button", { name: "Pause previews" });
+  await pause.evaluate(button => button.click());
+  for (const illustration of [h10, breathing]) {
+    assert.deepEqual(await illustration.evaluate(el => el.getAnimations({ subtree: true }).map(animation => animation.playState)), ["paused", "paused"]);
+  }
+  await pause.evaluate(button => button.click());
   await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
   await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
   const playgroundLink = page.getByRole("link", { name: "Open ACC breathing playground" });
@@ -92,7 +98,6 @@ try {
   assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
   assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");
   assert.equal(await page.locator("#metric-adr_interval_mse .trace-track").evaluate(node => getComputedStyle(node).animationPlayState), "paused");
-  const pause = page.getByRole("button", { name: "Pause previews" });
   await pause.focus();
   await page.keyboard.press("Space");
   assert.equal(await pause.getAttribute("aria-pressed"), "true");
