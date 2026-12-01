@@ -27,9 +27,10 @@ stretch spacing, the ACC playground route and simulation, and reflow from
 
 The same check exercises the embedded desktop preview, including its
 simulated sessions, settings, metric dialog, pointer and touch dragging,
-Pretext text avoidance, keyboard movement, and window controls. The local
-`npm run validate:docs` also checks the generated preview files against the
-desktop UI and metric selection sources.
+stable Pretext text placement at the window edge, keyboard movement, and
+window controls. It checks the 20-second idle return with and without motion.
+The local `npm run validate:docs` also checks the generated preview files
+against the desktop UI and metric selection sources.
 
 ## Installer
 

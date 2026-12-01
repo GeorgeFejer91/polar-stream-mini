@@ -177,6 +177,8 @@
     let pointer;
     document.addEventListener("focusin", () => notify("activate"));
     document.addEventListener("pointerdown", () => notify("activate"), true);
+    document.addEventListener("keydown", () => notify("activate"), true);
+    document.addEventListener("wheel", () => notify("activate"), { passive: true });
     node.addEventListener("pointerdown", event => {
       const grip = event.target.closest("[data-resize-direction]");
       const handle = event.target.closest(".node-surface > header")

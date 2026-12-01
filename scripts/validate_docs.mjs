@@ -205,6 +205,12 @@ async function validateDesktopPreview(url) {
     });
     const originalTextX = await textStart();
     const pipelineBox = await pipeline.boundingBox();
+    const textRight = await pipeline.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return range.getBoundingClientRect().right;
+    });
+    const dockedBox = await page.locator(".preview-window").boundingBox();
     await page.mouse.move(title.x + 10, title.y + 10);
     await page.mouse.down();
     await page.mouse.move(pipelineBox.x + 16, pipelineBox.y + 15, { steps: 12 });
@@ -213,6 +219,21 @@ async function validateDesktopPreview(url) {
     const floating = page.locator(".preview-window.is-floating");
     const floatedBox = await floating.boundingBox();
     assert.ok(await textStart() > floatedBox.x + floatedBox.width, "the heading reflows beside the window");
+    const floatedTitle = await frame.getByRole("button", { name: "Move preview window" }).boundingBox();
+    const grabX = floatedTitle.x + 10;
+    const grabY = floatedTitle.y + 10;
+    const edgeX = textRight + 8 + grabX - floatedBox.x;
+    await page.mouse.move(grabX, grabY);
+    await page.mouse.down();
+    for (const offset of [-3, 3, -3, 3, -3, 3]) {
+      await page.mouse.move(edgeX + offset, grabY);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await pipeline.getAttribute("data-preview-avoid"), "wrap",
+        "small pointer movement at the edge should not make text flicker between positions");
+      assert.ok(Math.abs((await floating.boundingBox()).x - (edgeX + offset - grabX + floatedBox.x)) < 2,
+        "the app follows the pointer through heading reflow");
+    }
+    await page.mouse.up();
     if (process.env.POLAR_DOCS_SCREENSHOT) {
       await page.screenshot({ path: "target/ui-qa/polar-preview-floating.png" });
     }
@@ -229,9 +250,41 @@ async function validateDesktopPreview(url) {
     await position.selectOption("bottom-right");
     const corner = await floating.boundingBox();
     assert.ok(corner.x + corner.width >= 1439 && corner.y + corner.height >= 899);
-    await page.getByRole("button", { name: "Return preview here" }).click();
+    assert.equal(await page.getByRole("button", { name: "Return preview here" }).count(), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.clock.install();
+    await position.selectOption("bottom-right");
+    await page.clock.fastForward(18_000);
+    await frame.getByLabel("Stream name").press("End");
+    await page.clock.fastForward(19_000);
+    assert.equal(await floating.count(), 1, "using the app restarts its idle timer");
+    await page.clock.fastForward(1_100);
+    const motion = await page.waitForFunction(() => {
+      const node = document.querySelector(".preview-window.is-floating");
+      const animation = node?.getAnimations().find(animation => animation.effect.getTiming().duration === 620);
+      if (!animation) return null;
+      const { progress } = animation.effect.getComputedTiming();
+      return progress > 0.15 && progress < 0.85 ? node.getBoundingClientRect().y : null;
+    }, null, { timeout: 2000 });
+    const returningY = await motion.jsonValue();
+    assert.ok(returningY < corner.y && returningY > dockedBox.y,
+      "the idle window morphs into its original position");
+    await floating.waitFor({ state: "detached" });
     await page.waitForFunction(() => !document.querySelector("#pipeline-title").hasAttribute("data-preview-avoid"));
     assert.equal(await textStart(), originalTextX);
+    assert.equal(await frame.getByLabel("Stream name").inputValue(), "Preview test");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await position.selectOption("bottom-right");
+    const scrollBeforeReturn = await page.evaluate(() => {
+      window.scrollTo(0, document.querySelector("#how-it-works").offsetTop);
+      return window.scrollY;
+    });
+    await page.clock.fastForward(20_100);
+    assert.equal(await floating.count(), 0, "reduced motion docks immediately after the idle timeout");
+    assert.equal(await page.evaluate(() => window.scrollY), scrollBeforeReturn,
+      "the idle return preserves the visitor's reading position");
+    await page.evaluate(() => window.scrollTo(0, 0));
 
     await frame.getByRole("button", { name: "Open new mini node" }).click();
     const device = page.frameLocator('iframe[title="Polar Stream Mini"]');

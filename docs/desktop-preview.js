@@ -2,20 +2,20 @@ import { measureLineStats, prepareWithSegments } from "./pretext/layout.js";
 
 const home = document.querySelector(".preview-home");
 const reopen = document.querySelector(".preview-reopen");
-const returnHere = document.querySelector(".preview-return");
 const controls = document.querySelector(".preview-controls");
 const positionControl = controls.querySelector("select");
 const minimized = controls.querySelector(".preview-minimized");
 const main = document.querySelector("main");
 const nav = document.querySelector(".sidebar nav");
 const windows = new Set();
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let active;
 let nextId = 1;
 let layer = 3;
 let avoidanceFrame;
 let textReady = false;
 const visibleCopy = new Set();
-const displaced = new Set();
+const displaced = new Map();
 const preparedText = new WeakMap();
 const textRange = document.createRange();
 
@@ -31,6 +31,7 @@ for (const node of main.querySelectorAll("h1, h2, h3, h4, p, summary, .bibliogra
 }
 document.fonts.ready.then(() => {
   textReady = true;
+  for (const node of displaced.keys()) restoreCopy(node);
   scheduleAvoidance();
 });
 
@@ -54,6 +55,10 @@ function windowBox(element) {
   return { x, y, width, height };
 }
 
+function translation(x, y) {
+  return `translate3d(${x}px, ${y}px, 0)`;
+}
+
 function floatWindow(item, box, bounds = viewportBounds()) {
   const spaceX = bounds.right - bounds.left;
   const spaceY = bounds.bottom - bounds.top;
@@ -61,13 +66,45 @@ function floatWindow(item, box, bounds = viewportBounds()) {
   const height = clamp(box.height, Math.min(320, spaceY), spaceY);
   const x = clamp(box.x, bounds.left, bounds.right - width);
   const y = clamp(box.y, bounds.top, bounds.bottom - height);
+  const previous = item.position;
   item.position = { x, y, width, height };
-  item.element.classList.add("is-floating");
-  if (item.primary && !item.element.hidden) returnHere.hidden = false;
-  Object.assign(item.element.style, {
-    left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
-  });
+  if (!previous) item.element.classList.add("is-floating");
+  if (x !== previous?.x || y !== previous?.y) item.element.style.transform = translation(x, y);
+  if (width !== previous?.width) item.element.style.width = `${width}px`;
+  if (height !== previous?.height) item.element.style.height = `${height}px`;
+  if (!item.drag) scheduleReturn(item);
   scheduleAvoidance();
+}
+
+function scheduleReturn(item) {
+  if (!item.primary) return;
+  clearTimeout(item.returnTimer);
+  if (!item.position || item.drag || item.returning || item.element.hidden) return;
+  item.returnTimer = setTimeout(() => {
+    if (reducedMotion.matches) {
+      dockWindow(item);
+      return;
+    }
+    const from = item.position;
+    const to = windowBox(home);
+    const y = clamp(to.y, -to.height, innerHeight);
+    const animation = item.element.animate([
+      { transform: translation(from.x, from.y) },
+      { transform: `${translation(to.x, y)} scale(${to.width / from.width}, ${to.height / from.height})` },
+    ], { duration: 620, easing: "linear", fill: "forwards" });
+    item.returning = animation;
+    animation.onfinish = () => {
+      if (item.returning === animation) dockWindow(item);
+    };
+  }, 20_000);
+}
+
+function interruptReturn(item) {
+  if (!item.returning) return;
+  const box = windowBox(item.element);
+  item.returning.cancel();
+  item.returning = null;
+  floatWindow(item, box);
 }
 
 function dockWindow(item) {
@@ -76,10 +113,12 @@ function dockWindow(item) {
     floatWindow(item, { ...item.position, x: box.x, y: box.y });
     return;
   }
+  clearTimeout(item.returnTimer);
+  item.returning?.cancel();
+  item.returning = null;
   item.position = null;
-  returnHere.hidden = true;
   item.element.classList.remove("is-floating");
-  for (const property of ["left", "top", "width", "height"]) item.element.style.removeProperty(property);
+  for (const property of ["transform", "width", "height"]) item.element.style.removeProperty(property);
   scheduleAvoidance();
 }
 
@@ -123,8 +162,9 @@ function openWindow(mode, isPrimary = false, focus = false) {
 }
 
 function minimizeWindow(item, focus = true) {
+  interruptReturn(item);
   item.element.hidden = true;
-  if (item.primary) returnHere.hidden = true;
+  scheduleReturn(item);
   const button = document.createElement("button");
   button.type = "button";
   button.textContent = item.primary ? "Restore app preview" : `Restore ${item.frame.title}`;
@@ -151,17 +191,22 @@ function handleWindowEvent(item, event) {
       item.frame.style.colorScheme = event.theme;
       break;
     case "activate":
+      interruptReturn(item);
       raiseWindow(item);
+      scheduleReturn(item);
       break;
     case "drag-start":
       raiseWindow(item);
       item.drag = { ...windowBox(item.element), direction: event.direction, bounds: viewportBounds() };
+      scheduleReturn(item);
       break;
     case "drag-move":
       if (item.drag) dragWindow(item, event.dx, event.dy);
       break;
     case "drag-end":
       item.drag = null;
+      scheduleReturn(item);
+      scheduleAvoidance();
       break;
     case "nudge": {
       raiseWindow(item);
@@ -177,7 +222,7 @@ function handleWindowEvent(item, event) {
       positionControl.focus();
       break;
     case "fit":
-      if (item.position) floatWindow(item, { ...item.position, height: event.height });
+      if (item.position && !item.returning) floatWindow(item, { ...item.position, height: event.height });
       else home.style.setProperty("--preview-height", `${event.height}px`);
       break;
     case "minimize":
@@ -185,10 +230,11 @@ function handleWindowEvent(item, event) {
       break;
     case "close":
       item.element.remove();
+      clearTimeout(item.returnTimer);
+      item.returning?.cancel();
       windows.delete(item);
       nextWindow();
       if (item.primary) {
-        returnHere.hidden = true;
         reopen.hidden = false;
         reopen.focus({ preventScroll: true });
       } else if (active) {
@@ -243,7 +289,7 @@ function visibleTextBoxes(node) {
   return [...textRange.getClientRects()];
 }
 
-function textPlacement(node, box, obstructions) {
+function textPlacement(node, box, obstructions, previous) {
   if (!textReady || !node.matches("h1, h2, h3, h4, p") || !box.width) return null;
   const style = getComputedStyle(node);
   const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -268,7 +314,10 @@ function textPlacement(node, box, obstructions) {
     start = Math.max(start, obstacle.right);
   }
   if (start < box.right) spans.push([start, box.right]);
-  return spans.toSorted(([a, b], [c, d]) => (d - c) - (b - a)).find(([left, right]) => {
+  const previousStart = previous?.span ? previous.span[0] - previous.box.left + box.left : null;
+  spans.sort(([a, b], [c, d]) => (previousStart === null ? 0
+    : Math.abs(a - previousStart) - Math.abs(c - previousStart)) || (d - c) - (b - a));
+  return spans.find(([left, right]) => {
     const width = right - left - 3;
     if (width < Math.min(96, box.width) || !lineHeight) return false;
     const stats = measureLineStats(entry.text, width);
@@ -276,32 +325,55 @@ function textPlacement(node, box, obstructions) {
   });
 }
 
+function restoreCopy(node) {
+  node.removeAttribute("data-preview-avoid");
+  for (const property of ["--avoid-left", "--avoid-right", "--avoid-height"]) node.style.removeProperty(property);
+  displaced.delete(node);
+}
+
 function avoidCopy() {
   avoidanceFrame = 0;
-  for (const node of displaced) {
-    node.removeAttribute("data-preview-avoid");
-    for (const property of ["--avoid-left", "--avoid-right", "--avoid-height"]) node.style.removeProperty(property);
-  }
-  displaced.clear();
   const elements = visibleWindows().map(item => item.element);
   if (minimized.childElementCount) elements.push(minimized);
   const obstacles = elements.map(element => {
     const { top, bottom, left, right } = element.getBoundingClientRect();
     return { top: top - 8, bottom: bottom + 8, left: left - 8, right: right + 8 };
   });
+  for (const [node, state] of displaced) {
+    if (!obstacles.length || !visibleCopy.has(node) || node.textContent !== state.text) restoreCopy(node);
+  }
   if (!obstacles.length) return;
+  // Keep the new placement until the window moves clear of the original lines.
+  const leaveZones = obstacles.map(({ left, top, right, bottom }) => ({
+    left: left - 12, top: top - 12, right: right + 12, bottom: bottom + 12,
+  }));
+  const dragging = [...windows].some(item => item.drag);
   const placements = [];
+  const restore = [];
   for (const node of visibleCopy) {
     const box = node.getBoundingClientRect();
     const obstructions = obstacles.filter(obstacle => intersects(box, obstacle));
-    if (!obstructions.length || !visibleTextBoxes(node).some(line =>
-      obstructions.some(obstacle => intersects(line, obstacle)))) continue;
-    const span = textPlacement(node, box, obstructions);
-    placements.push({ node, box, span, obstructions });
+    const previous = displaced.get(node);
+    if (!previous && !obstructions.length) continue;
+    const lines = previous ? previous.lines.map(line => ({
+      left: line.left + box.left - previous.box.left, right: line.right + box.left - previous.box.left,
+      top: line.top + box.top - previous.box.top, bottom: line.bottom + box.top - previous.box.top,
+    })) : visibleTextBoxes(node);
+    const overlaps = zones => lines.some(line => zones.some(obstacle => intersects(line, obstacle)));
+    if (!overlaps(obstructions)) {
+      if (previous && !overlaps(leaveZones)) restore.push(node);
+      continue;
+    }
+    if (dragging && previous && !previous.span) continue;
+    const span = textPlacement(node, box, obstructions, previous);
+    placements.push({ node, box, span, obstructions, lines, text: node.textContent });
   }
-  for (const { node, box, span } of placements) {
-    displaced.add(node);
-    node.dataset.previewAvoid = span ? "wrap" : "clear";
+  for (const node of restore) restoreCopy(node);
+  for (const placement of placements) {
+    const { node, box, span } = placement;
+    displaced.set(node, placement);
+    const mode = span ? "wrap" : "clear";
+    if (node.dataset.previewAvoid !== mode) node.dataset.previewAvoid = mode;
     if (span) {
       node.style.setProperty("--avoid-left", `${span[0] - box.left}px`);
       node.style.setProperty("--avoid-right", `${box.right - span[1]}px`);
@@ -312,17 +384,17 @@ function avoidCopy() {
   const missed = placements.filter(({ node, span, box, obstructions }) => span
     && visibleTextBoxes(node).some(line => line.bottom > box.bottom + 1
       || obstructions.some(obstacle => intersects(line, obstacle))));
-  for (const { node } of missed) node.dataset.previewAvoid = "clear";
+  for (const placement of missed) {
+    placement.span = null;
+    placement.node.dataset.previewAvoid = "clear";
+  }
 }
 
 positionControl.addEventListener("change", () => {
   const value = positionControl.value;
   positionControl.value = "";
   if (!active) return;
-  if (value === "home") {
-    dockWindow(active);
-    return;
-  }
+  interruptReturn(active);
   const bounds = viewportBounds();
   const box = windowBox(active.element);
   const right = bounds.right - box.width;
@@ -335,13 +407,6 @@ reopen.addEventListener("click", () => {
   reopen.hidden = true;
   openWindow("mock", true, true);
 });
-returnHere.addEventListener("click", () => {
-  const item = [...windows].find(candidate => candidate.primary);
-  if (item) {
-    dockWindow(item);
-    focusTitle(item);
-  }
-});
 main.addEventListener("focusin", event => {
   if (home.contains(event.target) || controls.contains(event.target)) return;
   const box = event.target.getBoundingClientRect();
@@ -352,8 +417,15 @@ main.addEventListener("focusin", event => {
     }
   }
 });
-window.addEventListener("scroll", scheduleAvoidance, { passive: true });
+window.addEventListener("scroll", () => {
+  for (const item of visibleWindows()) interruptReturn(item);
+  scheduleAvoidance();
+}, { passive: true });
 window.addEventListener("resize", () => {
-  for (const item of visibleWindows()) floatWindow(item, item.position);
+  for (const node of displaced.keys()) restoreCopy(node);
+  for (const item of visibleWindows()) {
+    if (item.returning) dockWindow(item);
+    else floatWindow(item, item.position);
+  }
 });
 openWindow("mock", true);

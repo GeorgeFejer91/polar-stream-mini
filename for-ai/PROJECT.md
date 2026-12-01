@@ -20,7 +20,8 @@ Ship a Windows x64 installer and a public single-page signal reference.
   assets.
 - `docs/mini/` embeds the desktop interface in the guide. It simulates H10
   discovery, sample counters and LSL outlet status in the browser. The guide
-  uses Pretext to move text around floating preview windows. Run
+  uses Pretext to move text around floating preview windows. The main preview
+  returns to its original place after 20 seconds without interaction. Run
   `npm run sync:preview` when the desktop UI or its metric selection changes.
 - `docs/breathing/` owns the live ACC breathing playground. It uses direct
   browser Bluetooth or simulation and keeps sample processing in the tab.

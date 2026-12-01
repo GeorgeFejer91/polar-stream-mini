@@ -64,14 +64,14 @@ p { max-inline-size: 70ch; }
 .preview { flex: 0 1 24.25rem; inline-size: min(100%, 24.25rem); display: grid; justify-items: center; }
 .preview-home { position: relative; display: grid; place-items: center; inline-size: 100%; min-inline-size: 0; min-block-size: var(--preview-height, 332px); }
 .preview-window { position: absolute; inset: 0; }
-.preview-window.is-floating { position: fixed; inset: auto; }
+.preview-window.is-floating { position: fixed; inset: 0 auto auto 0; transform-origin: top left; }
 .preview-window iframe { display: block; inline-size: 100%; block-size: 100%; border: 0; }
 .preview figcaption { text-align: center; margin-block-start: 0.35rem; }
 .preview-controls { display: grid; justify-items: center; gap: .35rem; text-align: center; font-size: .85rem; margin-block-start: .45rem; }
 .preview-controls select { inline-size: auto; max-inline-size: 100%; min-block-size: 1.8rem; padding: .18rem .4rem; }
 .preview-minimized { position: fixed; inset: auto .5rem .5rem auto; z-index: 1000; display: flex; flex-wrap: wrap; justify-content: end; gap: .4rem; max-inline-size: calc(100% - 1rem); }
 .preview-minimized:empty { display: none; }
-.preview-reopen, .preview-return, .preview-minimized button { min-block-size: 2rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
+.preview-reopen, .preview-minimized button { min-block-size: 2rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
 [data-preview-avoid="wrap"] { padding-inline: var(--avoid-left) var(--avoid-right); block-size: var(--avoid-height); }
 [data-preview-avoid="clear"] { opacity: 0; pointer-events: none; }
 .quickstart { margin-block-start: var(--stretch-gap); color: var(--muted); }
