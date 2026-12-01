@@ -1,5 +1,5 @@
 import { makePreview } from "./previews.js?v=guide-acc";
-import { metricReferences, references } from "./references.js?v=guide-acc";
+import { metricReferences, references } from "./references.js?v=h10-references-acc";
 
 const directIds = new Set(["raw_ecg", "raw_acc", "heart_rate", "rr_interval"]);
 const outputs = [...window.PolarMetricCatalog, {
@@ -262,7 +262,7 @@ window.addEventListener("hashchange", revealFragment);
 showCurrentSection();
 revealFragment();
 
-const labels = [...document.querySelectorAll(".brand span, nav a span, :is(.download, .sidebar-resource) > span:first-child, .catalog-controls label > span, #pause span, summary > span, .pipeline-copy :is(h4, li) > span")];
+const labels = [...document.querySelectorAll(".brand span, nav a span, :is(.download, .sidebar-resource) > span:first-child, .catalog-controls label > span, #pause span, summary > span, .pipeline-copy :is(h4, li, p) > span, .reference-link > span")];
 import("./pretext/layout.js").then(async ({ measureLineStats, measureNaturalWidth, prepareWithSegments }) => {
   await document.fonts.ready;
   const prepared = new Map();
@@ -274,7 +274,7 @@ import("./pretext/layout.js").then(async ({ measureLineStats, measureNaturalWidt
       const parent = getComputedStyle(target);
       const sibling = target.matches(".brand, .download, .sidebar-resource, .signal-choice") ? target.querySelector(":scope > :not(span:first-child)") : null;
       const siblingWidth = sibling && sibling !== label ? sibling.getBoundingClientRect().width + (parseFloat(parent.columnGap) || 0) : 0;
-      const width = Math.max(1, contentRect.width - siblingWidth);
+      const width = Math.max(1, target.matches(".reference-link") ? label.clientWidth : contentRect.width - siblingWidth);
       const font = css.fontStyle + " " + css.fontWeight + " " + css.fontSize + " " + css.fontFamily;
       const spacing = parseFloat(css.letterSpacing) || 0;
       const key = label.textContent + "|" + font + "|" + spacing;

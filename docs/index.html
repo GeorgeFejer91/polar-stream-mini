@@ -6,10 +6,10 @@
   <meta name="description" content="How Polar Stream Mini turns Polar H10 ECG, acceleration, heart rate and RR intervals into Lab Streaming Layer outputs, with animated examples.">
   <title>Polar Stream Mini — H10 to LSL</title>
   <link rel="icon" href="polar.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=guide-acc">
+  <link rel="stylesheet" href="styles.css?v=h10-references-acc">
   <link rel="stylesheet" href="breathing/playground.css?v=connect-logo">
   <script defer src="metric-catalog.js?v=guide-acc"></script>
-  <script type="module" src="site.js?v=guide-acc"></script>
+  <script type="module" src="site.js?v=h10-references-acc"></script>
   <script type="module" src="desktop-preview.js?v=guide-acc"></script>
   <script type="module" src="breathing/playground.js?v=guide-acc"></script>
 </head>
@@ -162,6 +162,7 @@
                   <li><span>ACC X/Y/Z · mg · 200 Hz requested</span></li>
                   <li><span>Heart rate (bpm) + RR intervals</span></li>
                 </ul>
+                <p class="pipeline-explainer"><span>Strap electrodes record ECG while an accelerometer measures chest motion.</span></p>
               </div>
             </li>
             <li class="pipeline-stage">
@@ -176,6 +177,7 @@
                   <li><span>Polar PMD · ECG + ACC</span></li>
                   <li><span>Heart Rate Service · HR + RR</span></li>
                 </ul>
+                <p class="pipeline-explainer"><span>Mini starts ECG and ACC over Polar PMD and subscribes to heart-rate updates.</span></p>
               </div>
             </li>
             <li class="pipeline-stage">
@@ -197,6 +199,7 @@
                   <li><span>Decode batches + sensor time</span></li>
                   <li><span>Convert RR ticks to ms</span></li>
                 </ul>
+                <p class="pipeline-explainer"><span>Rust decodes samples and timestamps while Tauri shows connection and stream status.</span></p>
               </div>
             </li>
             <li class="pipeline-stage">
@@ -218,10 +221,10 @@
                   <li><span>ECG, ACC, HR + RR</span></li>
                   <li><span>Derived metrics + link events</span></li>
                 </ul>
+                <p class="pipeline-explainer"><span>Mini aligns each ECG and ACC batch to the host clock and publishes separate outlets through liblsl.</span></p>
               </div>
             </li>
           </ol>
-          <figcaption class="pipeline-sources" data-refs="polar bluetooth kothe"></figcaption>
         </figure>
         <details class="recording-notes">
           <summary><span>Outlet names, recording and device status</span></summary>
@@ -230,6 +233,32 @@
             <p>The H10’s battery percentage appears at connection. Device search can show received signal strength in dBm. These readings are part of the desktop interface.</p>
           </div>
         </details>
+        <div class="overview-references" role="group" aria-labelledby="github-references-title">
+          <h3 id="github-references-title">GitHub references</h3>
+          <span id="github-new-window" hidden>Opens in a new tab or window</span>
+          <svg width="0" height="0" hidden aria-hidden="true">
+            <symbol id="reference-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m8 5-6 7 6 7m8-14 6 7-6 7m-3-17-2 20"/>
+            </symbol>
+            <symbol id="reference-github" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+            </symbol>
+          </svg>
+          <div class="reference-boxes">
+            <a class="reference-link" href="https://github.com/polarofficial/polar-ble-sdk" target="_blank" rel="noopener" aria-describedby="github-new-window">
+              <svg aria-hidden="true"><use href="#reference-code"/></svg><span>Polar BLE SDK</span><svg aria-hidden="true"><use href="#reference-github"/></svg>
+            </a>
+            <a class="reference-link" href="https://github.com/microsoft/windows-rs" target="_blank" rel="noopener" aria-describedby="github-new-window">
+              <svg aria-hidden="true"><use href="#reference-code"/></svg><span>Windows BLE</span><svg aria-hidden="true"><use href="#reference-github"/></svg>
+            </a>
+            <a class="reference-link" href="https://github.com/tauri-apps/tauri" target="_blank" rel="noopener" aria-describedby="github-new-window">
+              <svg aria-hidden="true"><use href="#reference-code"/></svg><span>Tauri</span><svg aria-hidden="true"><use href="#reference-github"/></svg>
+            </a>
+            <a class="reference-link" href="https://github.com/sccn/liblsl" target="_blank" rel="noopener" aria-describedby="github-new-window">
+              <svg aria-hidden="true"><use href="#reference-code"/></svg><span>liblsl</span><svg aria-hidden="true"><use href="#reference-github"/></svg>
+            </a>
+          </div>
+        </div>
       </section>
 
       <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">

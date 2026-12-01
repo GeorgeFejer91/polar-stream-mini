@@ -22,7 +22,7 @@ export const references = new Map([
 export function metricReferences({ id, category }) {
   if (id === "raw_ecg") return ["polar", "smital"];
   if (id === "raw_acc") return ["polar", "schipper"];
-  if (id === "heart_rate" || id === "rr_interval") return ["polar", "taskforce"];
+  if (id === "heart_rate" || id === "rr_interval") return ["polar", "bluetooth", "taskforce"];
   if (id.startsWith("ecg_")) return ["smital", "mini"];
   if (id === "signal_status" || id === "all_in_one") return ["kothe", "mini"];
   if (id === "sd1") return ["brennan", "taskforce"];

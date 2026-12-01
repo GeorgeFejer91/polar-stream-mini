@@ -83,9 +83,15 @@ try {
   assert.deepEqual(await flow.getByRole("heading").allTextContents(),
     ["Polar H10", "Bluetooth LE", "Rust + Tauri", "LSL streams"]);
   assert.equal(await flow.locator(".pipeline-streams").count(), 1, "the flow depicts the outgoing LSL streams");
-  assert.equal(await flow.locator(".citations a").count(), 3);
+  assert.equal(await flow.locator(".pipeline-explainer").count(), 4);
   await flow.locator(".pipeline-copy [data-text-fit]").last().waitFor();
   assert.equal(await flow.locator(".pipeline-copy [data-text-fit=unavailable]").count(), 0);
+  const github = overview.getByRole("group", { name: "GitHub references" }).getByRole("link");
+  assert.equal(await github.count(), 4);
+  assert.ok(await github.evaluateAll(links => links.every(link =>
+    link.hostname === "github.com" && link.target === "_blank" && link.relList.contains("noopener"))));
+  await overview.locator(".reference-link[data-text-fit]").last().waitFor();
+  assert.equal(await overview.locator(".reference-link[data-text-fit=unavailable]").count(), 0);
   const h10 = overview.getByRole("img", { name: /Polar H10.*Bluetooth.*beats per minute/ });
   assert.equal(await h10.count(), 1, "the overview includes the H10 transfer illustration");
   await h10.scrollIntoViewIfNeeded();
@@ -293,7 +299,7 @@ try {
 
 async function assertPageFit(page, specimen) {
   const overflows = await page.evaluate(() => {
-    const bad = [...document.querySelectorAll(".pipeline, .pipeline-copy, .metric-body, .metric-copy, .metric-charts, .sidebar-download, .sidebar-download a, .signal, .catalog-controls, .signal-choice, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
+    const bad = [...document.querySelectorAll(".pipeline, .pipeline-copy, .reference-link, .metric-body, .metric-copy, .metric-charts, .sidebar-download, .sidebar-download a, .signal, .catalog-controls, .signal-choice, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
       .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
       .map(node => node.id || node.className);
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
