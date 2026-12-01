@@ -5,7 +5,7 @@ three-axis acceleration, heart rate, RR intervals, and selected real-time
 metrics to Lab Streaming Layer (LSL).
 
 [Quick start and complete signal reference](https://georgefejer91.github.io/polar-stream-mini/) ·
-[Live ACC breathing playground](https://georgefejer91.github.io/polar-stream-mini/breathing/) ·
+[Live ACC breathing playground](https://georgefejer91.github.io/polar-stream-mini/#acc-breathing) ·
 [Windows x64 releases and checksums](https://github.com/GeorgeFejer91/polar-stream-mini/releases)
 
 ## Use it

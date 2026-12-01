@@ -2,6 +2,7 @@ import { PolarAccelerometer } from './polar.js';
 import { BreathSignal, RadiusDriver, DEFAULTS, PERIOD, GUIDE_MS } from './breath.js';
 import { prepareWithSegments, measureLineStats } from '../pretext/layout.js';
 
+const playground = document.querySelector('.breathing-playground');
 const byId = (id) => document.getElementById(id);
 const write = (node, value) => { if (node.textContent !== value) node.textContent = value; };
 const connect = byId('connect');
@@ -10,7 +11,7 @@ const calibrate = byId('calibrate');
 const circle = byId('circle');
 const plot = byId('plot');
 const canvas = plot.getContext('2d');
-const pause = byId('pause');
+const pause = byId('pause-circle');
 const settings = { ...DEFAULTS };
 const trace = [];
 const drawDelays = [];
@@ -97,15 +98,16 @@ const fitCache = new Map();
 function measureLabels() {
   fitFrame = 0;
   const measurements = [];
-  for (const node of document.querySelectorAll('[data-fit]')) {
+  for (const node of playground.querySelectorAll('[data-fit]')) {
     const width = node.clientWidth || node.getBoundingClientRect().width;
     if (!width) continue;
     const style = getComputedStyle(node);
-    const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const key = `${font}|${node.textContent}`;
+    const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const letterSpacing = parseFloat(style.letterSpacing) || 0;
+    const key = `${font}|${letterSpacing}|${node.textContent}`;
     let prepared = fitCache.get(key);
     if (!prepared) {
-      prepared = prepareWithSegments(node.textContent.trim(), font);
+      prepared = prepareWithSegments(node.textContent.trim(), font, { letterSpacing });
       if (fitCache.size >= 64) fitCache.delete(fitCache.keys().next().value);
       fitCache.set(key, prepared);
     }
@@ -354,7 +356,7 @@ byId('reset-radius').addEventListener('click', () => {
   amount = driver.value = 0.5;
   schedule();
 });
-for (const button of document.querySelectorAll('input[name="mode"]')) {
+for (const button of playground.querySelectorAll('input[name="mode"]')) {
   button.addEventListener('change', () => {
     mode = button.value;
     driver.value = amount;

@@ -83,9 +83,10 @@ try {
   await pause.evaluate(button => button.click());
   await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
   await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
-  const playgroundLink = page.getByRole("link", { name: "Open ACC breathing playground" });
-  const playgroundUrl = await playgroundLink.evaluate(link => link.href);
-  assert.ok(playgroundUrl.endsWith("/breathing/"));
+  const playground = page.locator("main > #acc-breathing");
+  assert.equal(await playground.getByRole("button", { name: "Try simulation" }).count(), 1,
+    "The main page contains the simulation control");
+  assert.equal(await playground.locator("iframe").count(), 0, "The playground is part of the guide document");
   await page.getByRole("link", { name: "Outputs", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#metrics");
 
@@ -116,7 +117,7 @@ try {
   await citation.click();
   await page.waitForFunction(() => location.hash.startsWith("#ref-") && document.activeElement.id === location.hash.slice(1));
   await search.fill("not a metric");
-  assert.match(await page.getByRole("status").textContent(), /No outputs match/);
+  assert.match(await page.locator("#metric-count").textContent(), /No outputs match/);
   await search.clear();
   await page.getByLabel("Signal family").selectOption("Breathing");
   assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Breathing"]);
@@ -166,7 +167,7 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector("nav")).position === "static");
   assert.deepEqual(errors, []);
   await validateDesktopPreview(base);
-  await validatePlayground(playgroundUrl);
+  await validatePlayground(base);
   console.log("PASS: five sections, " + coverage.length + " outputs, " + references.length
     + " bibliography entries, SVG playback, keyboard, reduced motion, responsive text fit, interactive desktop preview, and ACC playground");
 } finally {
@@ -175,7 +176,7 @@ try {
 
 async function assertPageFit(page, specimen) {
   const overflows = await page.evaluate(() => {
-    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .playground-link, .signal, .catalog-controls")]
+    const bad = [...document.querySelectorAll(".metric-body, .metric-copy, .metric-charts, .download, .signal, .catalog-controls, .breathing-playground :is(.stage, .plot-panel, .settings, .control, button)")]
       .filter(node => node.clientWidth && node.scrollWidth > node.clientWidth + 2)
       .map(node => node.id || node.className);
     if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
@@ -403,11 +404,13 @@ async function validatePlayground(url) {
     const errors = [];
     playground.on("pageerror", error => errors.push(error.message));
     playground.on("requestfailed", request => errors.push(request.url()));
-    await playground.goto(url.startsWith("file:") ? new URL("index.html", url).href : url);
-    await playground.getByRole("heading", { name: "ACC breathing playground" }).waitFor();
-    assert.ok((await playground.getByRole("link", { name: "← Polar Stream Mini" })
-      .getAttribute("href")).endsWith("#acc-breathing"));
-    await playground.getByRole("button", { name: "Try simulation" }).click();
+    const section = playground.locator("#acc-breathing");
+    const destination = new URL("#acc-breathing", url).href;
+    await playground.goto(destination);
+    await section.getByRole("heading", { name: "ACC breathing", exact: true }).waitFor();
+    await section.getByRole("button", { name: "Try simulation" }).click();
+    assert.equal(playground.url(), destination);
+    await section.getByRole("button", { name: "Stop simulation" }).waitFor();
     await playground.waitForFunction(() => document.querySelector("#wave-value").textContent !== "—");
     assert.equal(await playground.locator("#mode-label").textContent(), "Waveform");
     await playground.getByRole("radio", { name: "Phase", exact: true }).check();
@@ -417,10 +420,32 @@ async function validatePlayground(url) {
     await pause.focus();
     await playground.keyboard.press("Enter");
     assert.equal(await playground.getByRole("button", { name: "Resume circle" }).getAttribute("aria-pressed"), "true");
-    await playground.setViewportSize({ width: 320, height: 720 });
+    assert.equal(await playground.getByRole("button", { name: "Pause previews" }).getAttribute("aria-pressed"), "false");
+    assert.equal(await section.getByRole("heading", { name: "Phase speed" }).count(), 1);
+    assert.ok(await section.getByRole("button", { name: /Calibrate/ }).isEnabled());
+    if (process.env.POLAR_DOCS_SCREENSHOT) {
+      await section.evaluate(node => {
+        node.scrollIntoView({ behavior: "instant" });
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await playground.screenshot({ path: "target/ui-qa/polar-breathing-desktop.png" });
+    }
+    await playground.setViewportSize({ width: 320, height: 780 });
+    if (process.env.POLAR_DOCS_SCREENSHOT) {
+      await section.evaluate(node => {
+        node.scrollIntoView({ behavior: "instant" });
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      });
+      await playground.screenshot({ path: "target/ui-qa/polar-breathing-phone.png" });
+    }
     await assertPageFit(playground, "ACC playground at 320 px");
     await playground.getByRole("button", { name: "Stop simulation" }).click();
     assert.equal(await playground.locator("#input-label").textContent(), "No input");
+    if (!url.startsWith("file:")) {
+      await playground.goto(new URL("breathing/", url).href);
+      await playground.waitForURL(destination);
+      await section.getByRole("button", { name: "Try simulation" }).waitFor();
+    }
     assert.deepEqual(errors, []);
   } finally {
     await playground.close();

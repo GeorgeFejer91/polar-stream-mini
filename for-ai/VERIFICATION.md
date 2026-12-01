@@ -22,7 +22,7 @@ that Pages served the published source revision and the release download
 resolves to the expected asset. The test covers the guide sections, keyboard
 focus, sidebar and docked phone navigation, all output descriptions and
 reference links, SVG playback and pause, reduced motion, catalog filtering,
-stretch spacing, the ACC playground route and simulation, and reflow from
+stretch spacing, the inline ACC playground, its simulation and legacy URL redirect, and reflow from
 320 to 1440 pixels with enlarged text.
 
 The same check exercises the embedded desktop preview, including its

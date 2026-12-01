@@ -1,6 +1,6 @@
 # ACC breathing playground
 
-Open the [Polar Stream Mini playground](https://georgefejer91.github.io/polar-stream-mini/breathing/)
+Open the [Polar Stream Mini playground](https://georgefejer91.github.io/polar-stream-mini/#acc-breathing)
 in desktop Chrome over HTTPS. Put on the Polar H10, connect it from the page,
 and follow the 16-second calibration. If ACC start fails, close other apps
 streaming from the strap and reconnect. Simulation starts with its own synthetic
@@ -57,7 +57,7 @@ python -m http.server 8000 --directory docs --bind 127.0.0.1
 node --test scripts/breathing.test.mjs
 ```
 
-Open `http://localhost:8000/breathing/`.
+Open `http://localhost:8000/#acc-breathing`.
 
 ## Sources
 

@@ -23,8 +23,10 @@ Ship a Windows x64 installer and a public single-page signal reference.
   uses Pretext to move text around floating preview windows. The main preview
   returns to its original place after 20 seconds without interaction. Run
   `npm run sync:preview` when the desktop UI or its metric selection changes.
-- `docs/breathing/` owns the live ACC breathing playground. It uses direct
-  browser Bluetooth or simulation and keeps sample processing in the tab.
+- `docs/index.html` hosts the live ACC breathing playground at `#acc-breathing`.
+  Its assets in `docs/breathing/` use direct browser Bluetooth or simulation
+  and keep sample processing in the tab. The former `/breathing/` path
+  redirects to the guide section.
 - `for-ai/` holds durable project context. Local logs, downloads and test
   output stay in `.for-ai-local/` or `target/`.
 
