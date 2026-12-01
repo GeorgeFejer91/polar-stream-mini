@@ -59,6 +59,27 @@
 
       <section id="how-it-works" tabindex="-1" aria-labelledby="pipeline-title">
         <h2 id="pipeline-title">How it works</h2>
+        <!-- Adapted from the Pulsraum H10 transfer scene. See assets/polar-h10.LICENSE. -->
+        <svg id="h10-transfer" class="h10-transfer" viewBox="0 16 320 112" width="320" height="112" role="img" aria-labelledby="h10-transfer-title">
+          <title id="h10-transfer-title">A Polar H10 sends ECG over Bluetooth to Polar Stream Mini. The display shows an example of 72 beats per minute.</title>
+          <defs>
+            <image id="h10-belt" href="assets/polar-h10.webp" width="560" height="221"/>
+            <mask id="h10-pod-whites" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="221">
+              <use href="#h10-belt"/>
+            </mask>
+          </defs>
+          <g transform="translate(11 49) scale(.178)">
+            <use href="#h10-belt"/>
+            <rect class="h10-pod-pulse" mask="url(#h10-pod-whites)" x="143" y="104" width="188" height="83"/>
+          </g>
+          <path stroke="var(--muted)" stroke-dasharray="2 5" d="M121 72h17m21 0h19"/>
+          <path d="m142 65 13 13-8 6V59l8 7-13 13"/>
+          <rect fill="var(--paper)" x="182" y="32" width="121" height="80" rx="5"/>
+          <path stroke="var(--muted)" stroke-width="1.3" d="M183 47h119m-111-7h2m5 0h2m5 0h2"/>
+          <path stroke="var(--rule)" stroke-width="1" d="M190 81h105"/>
+          <text x="294" y="61" text-anchor="end" font-size="15" fill="currentColor" stroke="none">72/min</text>
+          <path class="h10-trace" pathLength="100" d="M191 81h12q4-6 9 0h4l4 5 5-23 5 32 5-14h6q7-10 15 0h6l4 4 4-18 4 25 4-11h15"/>
+        </svg>
         <div class="pipeline">
           <article>
             <h3 id="device-signals">1. H10 sensor</h3>
@@ -98,7 +119,7 @@
           <label for="family"><span>Signal family</span>
             <select id="family"><option value="">All outputs</option></select>
           </label>
-          <button type="button" id="pause" aria-pressed="false"><span>Pause previews</span></button>
+          <button type="button" id="pause" aria-pressed="false" aria-controls="h10-transfer metric-list"><span>Pause previews</span></button>
         </div>
         <p id="metric-count" class="note" role="status"></p>
         <noscript><p>Enable JavaScript for charts and filtering. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates/polar-h10-metrics">Rust metric catalog</a> defines the outputs.</p></noscript>

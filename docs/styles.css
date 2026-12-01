@@ -76,6 +76,20 @@ p { max-inline-size: 70ch; }
 [data-preview-avoid="clear"] { opacity: 0; pointer-events: none; }
 .quickstart { margin-block-start: var(--stretch-gap); color: var(--muted); }
 
+.h10-transfer {
+  display: block;
+  inline-size: min(100%, 31rem);
+  block-size: auto;
+  margin-inline: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.h10-pod-pulse { fill: color-mix(in srgb, var(--accent) 76%, white); stroke: none; opacity: 0; }
+.h10-trace { stroke: var(--accent); stroke-width: 2.2; }
+
 .pipeline { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--rule); margin-block-start: 1.25rem; }
 .pipeline article { display: grid; align-content: center; gap: 0.5rem; padding: var(--stretch-gap); }
 .pipeline article + article { border-inline-start: 1px solid var(--rule); }
@@ -139,6 +153,26 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
 }
 @media (max-width: 30rem) {
   .catalog-controls { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .h10-transfer { --cycle: 3.8s; }
+  .h10-transfer[data-visible="true"] .h10-trace {
+    stroke-dasharray: 100;
+    animation: draw-h10-trace var(--cycle) linear infinite;
+  }
+  .h10-transfer[data-visible="true"] .h10-pod-pulse { animation: pulse-h10-pod var(--cycle) linear infinite; }
+  :is(.previews-paused, .page-hidden) .h10-transfer[data-visible="true"] :is(.h10-trace, .h10-pod-pulse) {
+    animation-play-state: paused;
+  }
+}
+@keyframes draw-h10-trace {
+  from { stroke-dashoffset: 100; }
+  90% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 0; }
+}
+@keyframes pulse-h10-pod {
+  0%, 22%, 39%, 70%, 87%, 100% { opacity: 0; }
+  27.1%, 30%, 75.4%, 78% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }

@@ -52,6 +52,11 @@ try {
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#references");
   await page.getByRole("link", { name: "How it works", exact: true }).click();
   await page.waitForFunction(() => document.querySelector("nav [aria-current]").hash === "#how-it-works");
+  const h10 = page.locator("#how-it-works").getByRole("img", { name: /Polar H10.*Bluetooth/ });
+  assert.equal(await h10.count(), 1, "How it works includes the H10 transfer illustration");
+  await h10.scrollIntoViewIfNeeded();
+  const h10Svg = await h10.elementHandle();
+  await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, h10Svg);
   await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
   await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
   const playgroundLink = page.getByRole("link", { name: "Open ACC breathing playground" });
@@ -115,6 +120,8 @@ try {
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "auto");
   assert.equal(await ecg.evaluate(node => getComputedStyle(node).animationName), "none");
   assert.equal(await pause.isDisabled(), true);
+  await h10.scrollIntoViewIfNeeded();
+  assert.equal(await h10.evaluate(svg => svg.getAnimations({ subtree: true }).length), 0);
 
   if (process.env.POLAR_DOCS_SCREENSHOT) {
     await fs.mkdir("target/ui-qa", { recursive: true });

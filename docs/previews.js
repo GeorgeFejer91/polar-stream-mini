@@ -21,6 +21,7 @@ const eventIds = new Set(["adr_axis_difference_event", "signal_status", "all_in_
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) entry.target.dataset.visible = String(entry.isIntersecting);
 });
+for (const scene of document.querySelectorAll(".h10-transfer")) observer.observe(scene);
 
 export function makePreview(metric) {
   const group = document.createElement("div");
