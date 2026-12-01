@@ -78,6 +78,27 @@ try {
     const readings = [...svg.querySelectorAll(".h10-acc-readout")].map(node => Number(node.textContent));
     return readings.every(Number.isFinite) && readings[2] !== 959;
   }, breathingSvg);
+  const [heart, lungs] = await page.evaluate(([ecg, acc]) => {
+    function poses(scene, selector, peakMs) {
+      const organ = scene.querySelector(selector);
+      const animations = scene.getAnimations({ subtree: true });
+      const previousTimes = animations.map(animation => animation.currentTime);
+      const boxes = [0, peakMs].map(time => {
+        animations.forEach(animation => { animation.currentTime = time; });
+        const { x, y, width, height } = organ.getBoundingClientRect();
+        return { centerX: x + width / 2, centerY: y + height / 2, width };
+      });
+      animations.forEach((animation, index) => { animation.currentTime = previousTimes[index]; });
+      return boxes;
+    }
+    return [poses(ecg, ".h10-heart", 1080), poses(acc, ".h10-lungs", 2050)];
+  }, [h10Svg, breathingSvg]);
+  for (const [rest, peak] of [heart, lungs]) {
+    assert.ok(peak.width > rest.width, "the organ expands");
+    assert.ok(Math.hypot(rest.centerX - peak.centerX, rest.centerY - peak.centerY) < 0.6,
+      "the organ stays centered as it expands");
+  }
+  assert.ok(Math.abs(lungs[0].width / lungs[1].width - 0.77) < 0.02, "the lungs use Pulsraum's scale range");
   const pause = page.getByRole("button", { name: "Pause previews" });
   await pause.evaluate(button => button.click());
   for (const illustration of [h10, breathing]) {

@@ -6,10 +6,10 @@
   <meta name="description" content="How Polar Stream Mini turns Polar H10 ECG, acceleration, heart rate and RR intervals into Lab Streaming Layer outputs, with animated examples.">
   <title>Polar Stream Mini — H10 to LSL</title>
   <link rel="icon" href="polar.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=h10-2">
   <link rel="stylesheet" href="breathing/playground.css">
   <script defer src="metric-catalog.js"></script>
-  <script type="module" src="site.js"></script>
+  <script type="module" src="site.js?v=h10-2"></script>
   <script type="module" src="desktop-preview.js"></script>
   <script type="module" src="breathing/playground.js"></script>
 </head>
@@ -61,7 +61,9 @@
                 <use href="#h10-belt"/>
               </mask>
             </defs>
-            <use class="h10-heart" href="assets/h10-organs.svg#heart" x="44" y="12" width="33" height="33"/>
+            <svg x="44.5" y="11.5" width="33" height="33" viewBox="0 0 128 128" overflow="visible">
+              <g class="h10-heart"><use href="assets/h10-organs.svg#heart" width="128" height="128"/></g>
+            </svg>
             <g transform="translate(11 49) scale(.178)">
               <use href="#h10-belt"/>
               <rect class="h10-pod-pulse" mask="url(#h10-pod-whites)" x="143" y="104" width="188" height="83"/>
@@ -78,7 +80,9 @@
           </svg>
           <figure id="h10-breathing" class="h10-breathing" role="img" aria-label="Lungs and the Polar H10 strap expand during a simulated breath. The first screen shows simulated accelerometer readings in milli-g along the three axes marked on the pod. An arrow leads to a second screen showing the breathing waveform derived by projecting those readings onto one axis.">
             <svg class="h10-breath-input" viewBox="0 8 314 128" width="314" height="128" aria-hidden="true">
-              <use class="h10-lungs" href="assets/h10-organs.svg#lungs" x="44" y="12" width="33" height="33"/>
+              <svg x="44.5" y="11.5" width="33" height="33" viewBox="0 0 128 128" overflow="visible">
+                <g class="h10-lungs"><use href="assets/h10-organs.svg#lungs" width="128" height="128"/></g>
+              </svg>
               <svg x="3" y="48.4" width="116" height="47.2" viewBox="0 0 344 140" overflow="hidden">
                 <defs>
                   <image id="h10-breath-frames" class="h10-breath-frames" href="assets/polar-h10-breathing.webp" width="344" height="6860"/>

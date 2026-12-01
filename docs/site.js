@@ -1,4 +1,4 @@
-import { makePreview } from "./previews.js";
+import { makePreview } from "./previews.js?v=h10-2";
 import { metricReferences, references } from "./references.js";
 
 const defaultIds = new Set([

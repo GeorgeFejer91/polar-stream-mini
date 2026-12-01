@@ -17,7 +17,8 @@ Ship a Windows x64 installer and a public single-page signal reference.
   linked author–date references. Rust generates the metric definitions and
   offline preview samples. The previews use synthetic ECG, acceleration and
   RR. Transport examples show event codes. The browser visualizes checked-in
-  assets.
+  assets. The guide versions its stylesheet and preview module URLs so updated
+  markup loads matching assets when older versions are cached.
 - `docs/mini/` embeds the desktop interface in the guide. It simulates H10
   discovery, sample counters and LSL outlet status in the browser. The guide
   uses Pretext to move text around floating preview windows. The main preview
