@@ -19,7 +19,13 @@ try {
   assert.notEqual(await page.locator(".download").getAttribute("data-text-fit"), "unavailable");
 
   const expected = await page.evaluate(() => window.PolarMetricCatalog.map(metric => "metric-" + metric.id));
-  assert.deepEqual(expected.filter(id => id.startsWith("metric-adr_")), ["metric-adr_pca_waveform"]);
+  const accOutputs = expected.filter(id => id.startsWith("metric-adr_") || id === "metric-acc_magnitude");
+  assert.deepEqual(accOutputs, [
+    "metric-adr_pca_waveform",
+    "metric-adr_moving_average_phase",
+    "metric-adr_axis_difference_magnitude",
+    "metric-adr_pca_phase",
+  ]);
   expected.push("metric-signal_status", "metric-all_in_one");
   const coverage = await page.locator(".metric").evaluateAll(rows => rows.map(row => ({
     id: row.id,
@@ -81,6 +87,11 @@ try {
   assert.equal(await page.locator("#metric-signal_status .signal").getAttribute("data-mode"), "events");
   assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
   assert.equal(await page.locator("#metric-adr_pca_waveform .signal").getAttribute("data-mode"), "line");
+  assert.equal(await page.locator("#metric-adr_axis_difference_magnitude .signal").getAttribute("data-mode"), "line");
+  assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");
+  assert.equal(await page.locator("#metric-adr_pca_phase .signal").getAttribute("data-mode"), "step");
+  assert.match(await page.locator("#metric-adr_moving_average_phase figcaption").textContent(), /-2 to 1 class/);
+  assert.match(await page.locator("#metric-adr_pca_phase figcaption").textContent(), /-1 to 1 class/);
   assert.equal(await page.locator("#metric-heart_rate .signal").getAttribute("data-mode"), "step");
   const pause = page.getByRole("button", { name: "Pause previews" });
   await pause.focus();
@@ -103,9 +114,12 @@ try {
   await search.fill("not a metric");
   assert.match(await page.getByRole("status").textContent(), /No outputs match/);
   await search.clear();
-  await page.getByLabel("Signal family").selectOption("Motion");
-  assert.deepEqual(await page.locator(".metric-group:visible > h3").allTextContents(), ["Motion"]);
-  assert.deepEqual(await page.locator(".metric:visible h4").allTextContents(), ["3D acceleration magnitude", "Chest Motion"]);
+  await page.getByLabel("Signal family").selectOption("Chest waveforms");
+  assert.deepEqual(await page.locator(".metric:visible h4").allTextContents(), ["Chest Motion", "Phan axis-difference waveform"]);
+  const phanLink = page.locator("#metric-adr_axis_difference_magnitude").getByRole("link", { name: "Lyn Phan’s GitHub repository" });
+  assert.equal(await phanLink.getAttribute("href"), "https://github.com/lynphan/Mobile-Phone-Breathing-Detection");
+  await page.getByLabel("Signal family").selectOption("Breath phase");
+  assert.deepEqual(await page.locator(".metric:visible h4").allTextContents(), ["Flowborne-style phase", "PCA phase"]);
   await page.getByLabel("Signal family").selectOption("");
   assert.ok(await page.getByRole("link", { name: "Download for Windows" }).getAttribute("href")
     .then(href => href.includes("polar-stream-mini/releases/download/") && href.endsWith("_x64-setup.exe")));
@@ -196,7 +210,8 @@ async function validateDesktopPreview(url) {
     const metrics = frame.getByRole("dialog");
     const chestMotion = metrics.locator('input[value="adr_pca_waveform"]');
     assert.equal(await chestMotion.isChecked(), false);
-    assert.equal(await metrics.locator('input[value^="adr_"]').count(), 1);
+    assert.equal(await metrics.locator('input[value^="adr_"]').count(), 4);
+    assert.equal(await metrics.locator('input[value="adr_moving_average_phase"]').isChecked(), false);
     await metrics.locator('input[value="rmssd"]').check();
     await page.keyboard.press("Escape");
     assert.equal(await metrics.isVisible(), false);

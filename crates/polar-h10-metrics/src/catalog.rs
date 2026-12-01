@@ -119,12 +119,16 @@ impl MetricDefinition {
         metric_definition(id)
     }
 
-    /// Polar Stream Mini exposes only the chest-motion trace from the ADR family.
+    /// Polar Stream Mini exposes two motion waveforms and two phase classifiers.
     pub fn is_polar_mini_output(&self) -> bool {
-        self.id == "adr_pca_waveform"
-            || (!self.id.starts_with("adr_")
-                && self.id != "raw_force"
-                && !matches!(self.category, "Pedometer" | "Vernier"))
+        match self.id {
+            "adr_pca_waveform"
+            | "adr_axis_difference_magnitude"
+            | "adr_moving_average_phase"
+            | "adr_pca_phase" => true,
+            "acc_magnitude" | "raw_force" => false,
+            id => !id.starts_with("adr_") && !matches!(self.category, "Pedometer" | "Vernier"),
+        }
     }
 
     pub fn suffix(self) -> &'static str {
@@ -1043,11 +1047,11 @@ pub const METRIC_CATALOG: &[MetricDefinition] = &[
     metric!(
         "adr_moving_average_phase",
         "BreathPhase",
-        "Flowborne",
-        "+1 inhale · −1 exhale · 0 hold · −2 bad signal",
+        "Flowborne-style phase",
+        "+1 inhale · −1 exhale · 0 possible hold · −2 bad signal",
         "class",
         "Breathing",
-        "An exploratory H10 adaptation of MesmerPrism's Viscereality controller classifier. It compares short and long means of the signed, calibrated ACC projection; the controller original compares integrated displacement in metres. Bad signal includes calibration, motion-quality, clock-gap and extreme-score guards. Polarity and thresholds are not validated against respiratory flow and may need sensor-orientation correction.",
+        "This exploratory H10 adaptation compares short and long averages of acceleration along the calibrated chest axis. It reports +1 for inferred inhale, −1 for inferred exhale, 0 between the phase thresholds, and −2 for bad signal. Code 0 is a possible hold. Validation against a respiratory reference is pending.",
         "unvalidated H10 adaptation",
         FLOWBORNE_SOURCE,
         FLOWBORNE_SOURCE_URL,
@@ -1115,11 +1119,11 @@ pub const METRIC_CATALOG: &[MetricDefinition] = &[
     metric!(
         "adr_axis_difference_magnitude",
         "adrAxisDifferenceMagnitude",
-        "ADR rectified axis-difference waveform",
-        "Original Phan sum of absolute per-axis mean differences",
+        "Phan axis-difference waveform",
+        "Sum of absolute short-minus-long acceleration differences",
         "g",
         "Breathing",
-        "This continuous output exposes the original Phan detector input before thresholding or counting events. Absolute per-axis differences discard inhalation polarity and may introduce two excursions per respiratory cycle; it is retained as a distinct amplitude candidate for passive comparison. The 200-second baseline fills progressively from the available source samples.",
+        "This H10 adaptation of Lyn Phan’s pre-threshold score sums the absolute difference between the 0.2 s and 200 s averages on each axis. Taking absolute values loses direction and can yield two excursions per cycle. The bundled DTValid flag marks short-window readiness while the long baseline fills.",
         "live waveform candidate",
         PHAN_SOURCE,
         PHAN_SOURCE_URL,
@@ -1187,11 +1191,11 @@ pub const METRIC_CATALOG: &[MetricDefinition] = &[
     metric!(
         "adr_pca_phase",
         "adrPcaPhase",
-        "ADR PCA respiratory phase",
-        "+1 inhale · −1 exhale · 0 pause or not ready",
+        "PCA phase",
+        "+1 inhale · −1 exhale · 0 possible hold or not ready",
         "class",
         "Breathing",
-        "Phase classifies a source-time derivative of the fixed-calibration ACC projection into inhale, exhale, or pause/not ready. Derivative smoothing, enter/hold hysteresis, confirmation and minimum dwell are evaluated per accepted sample, so BLE notification batch size and adaptive display bounds do not define the canonical state. It remains an unvalidated motion classification rather than airflow; movement, posture, strap placement and axis choice can obscure or reverse the inferred phase.",
+        "This exploratory classifier uses the smoothed slope of the calibrated chest-motion waveform. It reports +1 for inferred inhale and −1 for inferred exhale. Code 0 means a possible hold or unready input. Use the PCAValid channel bundled with Chest Motion to screen out unready samples. Validation against a respiratory reference is pending.",
         "unvalidated experimental classification",
         BREATH_ACC,
         BREATH_ACC_URL,

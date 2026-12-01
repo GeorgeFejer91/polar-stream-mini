@@ -15,9 +15,9 @@ receiver such as LabRecorder to record. **Mock** opens a separate app instance
 that streams synthetic signals over real LSL. Each node handles one strap.
 
 The default outputs include raw ECG at 130 Hz, three-axis ACC at 200 Hz, heart
-rate, RR intervals, and link events. Optional motion outputs include 3D
-acceleration magnitude and one calibrated Chest Motion trace. Individual
-outlets can run alongside an optional sparse All-in-one outlet.
+rate, RR intervals, and link events. The optional ACC-derived set has two
+chest-motion waveforms and two exploratory breath-phase classifiers.
+Individual outlets can run alongside an optional sparse All-in-one outlet.
 
 The browser playground connects directly to the strap's accelerometer in
 Chrome. It compares calibrated waveform and motion-driven circle control and

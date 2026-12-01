@@ -58,7 +58,7 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
 
 function groupName(metric) {
   if (directIds.has(metric.id)) return "H10 signals";
-  if (metric.id === "acc_magnitude" || metric.id === "adr_pca_waveform") return "Motion";
+  if (metric.category === "Breathing") return metric.unit === "class" ? "Breath phase" : "Chest waveforms";
   return metric.category;
 }
 
@@ -69,12 +69,12 @@ for (const metric of outputs) {
   groups.get(name).push(metric);
 }
 const groupOrder = ["H10 signals", "ECG features", "Heart rate", "HRV & relaxation", "Coherence",
-  "Motion", "Excitation (experimental)", "Recording"];
+  "Chest waveforms", "Breath phase", "Excitation (experimental)", "Recording"];
 const rowsByGroup = [];
 for (const name of groupOrder) {
   const metrics = groups.get(name);
   const group = element("div", "", "metric-group");
-  if (name === "Motion") group.id = "breathing";
+  if (name === "Chest waveforms") group.id = "breathing";
   group.append(element("h3", name));
   family.add(new Option(name, name));
 
@@ -97,6 +97,11 @@ for (const name of groupOrder) {
     if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
     if (metric.id === "adr_pca_waveform") description.append(" The outlet includes PCA quality and readiness flags.");
     description.append(citations(element("span"), metricReferences(metric)));
+    if (metric.id === "adr_axis_difference_magnitude") {
+      const source = element("a", "Lyn Phan’s GitHub repository");
+      source.href = references.get("phan").url;
+      description.append(" ", source);
+    }
     copy.append(header, metadata, description);
     body.append(copy, makePreview(metric));
     row.append(body);

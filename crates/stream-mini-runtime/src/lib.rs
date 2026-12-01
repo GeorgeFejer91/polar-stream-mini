@@ -2794,28 +2794,31 @@ mod tests {
     }
 
     #[test]
-    fn retired_acc_breathing_outputs_are_excluded_from_the_picker_and_saved_outlets() {
+    fn mini_exposes_only_two_acc_waveforms_and_two_phase_classifiers() {
         let options = polar_metric_options();
         assert!(!options.iter().any(|metric| metric.category == "Pedometer"));
         let acc_options: Vec<_> = options
             .iter()
-            .filter(|metric| metric.id.starts_with("adr_"))
+            .filter(|metric| metric.id.starts_with("adr_") || metric.id == "acc_magnitude")
             .map(|metric| metric.id)
             .collect();
         let saved: MiniPreferencesFile = serde_json::from_str(
-            r#"{"polarOutputs":["raw_acc","adr_pca_waveform","adr_pca_quality","adr_axis_mean_difference","adr_moving_average_phase","adr_interval_mse","adr_amplitude_lzc","vernier_steps","allInOne"]}"#,
+            r#"{"polarOutputs":["raw_acc","acc_magnitude","adr_pca_waveform","adr_pca_quality","adr_moving_average_phase","adr_axis_difference_magnitude","adr_pca_phase","adr_axis_mean_difference","adr_axis_difference_event","adr_pca_rate","adr_interval_mse","adr_amplitude_lzc","vernier_steps","allInOne"]}"#,
         )
         .unwrap();
         let snapshot = MiniPreferencesSnapshot::from_file(MiniAppKind::Polar, saved);
+        let expected = [
+            "adr_pca_waveform",
+            "adr_moving_average_phase",
+            "adr_axis_difference_magnitude",
+            "adr_pca_phase",
+        ];
+        assert_eq!(acc_options, expected);
         assert_eq!(
             mini_output_config(MiniAppKind::Polar, &snapshot).outputs,
-            ["raw_acc", "adr_pca_waveform"]
+            ["raw_acc"].into_iter().chain(expected).collect::<Vec<_>>()
         );
-        assert_eq!(
-            snapshot.polar_outputs,
-            ["raw_acc", "adr_pca_waveform", "allInOne"]
-        );
-        assert_eq!(acc_options, ["adr_pca_waveform"]);
+        assert!(snapshot.polar_outputs.iter().any(|id| id == "allInOne"));
         assert!(
             !options
                 .iter()
@@ -3095,7 +3098,15 @@ mod tests {
             );
             let mut initial = state.preferences.snapshot();
             if kind == MiniAppKind::Polar {
-                initial.polar_outputs.push("adr_pca_waveform".into());
+                initial.polar_outputs.extend(
+                    [
+                        "adr_pca_waveform",
+                        "adr_axis_difference_magnitude",
+                        "adr_moving_average_phase",
+                        "adr_pca_phase",
+                    ]
+                    .map(String::from),
+                );
                 initial.polar_outputs = normalize_polar_outputs(Some(initial.polar_outputs));
             }
             let session = start_mock_with_snapshot(&state, initial.clone())

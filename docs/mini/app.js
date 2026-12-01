@@ -323,8 +323,8 @@
     );
     appendMetricGroup(
       options,
-      "ACC derived",
-      "Computed from the H10's 200 Hz chest acceleration.",
+      "ACC waveforms and breath phase",
+      "Exploratory outputs from the H10's chest acceleration.",
       optionalMetrics.filter(isAccDerivedMetric),
       selected,
     );
@@ -337,7 +337,7 @@
   }
 
   function isAccDerivedMetric(metric) {
-    return metric.id === "acc_magnitude" || metric.id === "adr_pca_waveform";
+    return metric.category === "Breathing";
   }
 
   function appendMetricGroup(options, titleText, summaryText, metrics, selected) {

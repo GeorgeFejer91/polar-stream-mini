@@ -18,9 +18,14 @@ type Traces = BTreeMap<&'static str, Trace>;
 fn record(traces: &mut Traces, id: &'static str, time: f64, value: f32) {
     let (start, end, step) = match id {
         "raw_ecg" => (300.0, 306.0, 0.0),
-        "raw_acc_x" | "raw_acc_y" | "raw_acc_z" | "acc_magnitude" => (300.0, 320.0, 0.049),
+        "raw_acc_x"
+        | "raw_acc_y"
+        | "raw_acc_z"
+        | "adr_pca_waveform"
+        | "adr_axis_difference_magnitude"
+        | "adr_moving_average_phase"
+        | "adr_pca_phase" => (300.0, 320.0, 0.049),
         "heart_rate" | "rr_interval" => (300.0, 324.0, 0.0),
-        "adr_pca_waveform" => (300.0, 320.0, 0.049),
         _ if id.starts_with("ecg_") => (300.0, 324.0, 0.049),
         _ => (210.0, 350.0, 0.0),
     };
@@ -50,8 +55,12 @@ fn record_metrics(traces: &mut Traces, time: f64, samples: Vec<MetricSample>) {
 }
 
 fn acceleration(time: f64) -> AccSample {
-    let phase = time * 1.38 + 0.83 * (time * 0.106).sin() + 0.31 * (time * 0.33).sin();
-    let breath = phase.sin() * (0.72 + 0.16 * (time * 0.07).sin() + 0.1 * (time * 0.21).sin());
+    // Stop the simulated breathing movement briefly so the phase clips include a hold.
+    let breath_time = time - (time - 306.0).clamp(0.0, 3.0);
+    let phase =
+        breath_time * 1.38 + 0.83 * (breath_time * 0.106).sin() + 0.31 * (breath_time * 0.33).sin();
+    let breath =
+        phase.sin() * (0.72 + 0.16 * (breath_time * 0.07).sin() + 0.1 * (breath_time * 0.21).sin());
     AccSample {
         x_mg: (24.0 * breath + 2.5 * (time * 0.72).sin()).round() as i16,
         y_mg: (17.0 * breath + 1.5 * (time * 0.53).cos()).round() as i16,

@@ -5,12 +5,19 @@ compact transparent-shell window with its own install, settings, and process.
 
 - Raw ECG, raw accelerometer, heart rate, and RR intervals start checked.
   The mini window lets the operator uncheck them.
-- All-in-one and optional metrics start off. The ACC-derived choices are
-  **3D acceleration magnitude** and **Chest Motion**, a calibrated motion
-  projection with bundled PCA quality and readiness channels. Comparison
-  of Chest Motion against a respiratory reference is pending.
-  Upgrades drop retired ACC outputs from saved selections and retain supported
-  selections. See [the chest-motion reference](https://georgefejer91.github.io/polar-stream-mini/#breathing).
+- All-in-one and optional metrics start off. The four ACC-derived choices are
+  **Chest Motion**, **Phan axis-difference waveform**, **Flowborne-style phase**,
+  and **PCA phase**. Chest Motion includes PCA quality and readiness channels.
+  The Phan waveform includes its short-window readiness flag.
+  See [the ACC output reference](https://georgefejer91.github.io/polar-stream-mini/#breathing).
+- Flowborne-style phase reports inhale, exhale, a possible hold, and bad
+  signal. PCA phase reports inhale, exhale, and a shared code for a possible
+  hold or unready input. Use Chest Motion's PCAValid channel to interpret
+  that code. The classifiers are exploratory H10 adaptations awaiting
+  comparison against a respiratory reference.
+- Mini's Phan waveform is the continuous score before thresholding in the
+  [Mobile Phone Breathing Detection repository](https://github.com/lynphan/Mobile-Phone-Breathing-Detection).
+  Mini drops retired ACC output selections when it reads saved settings.
 - Checking a realtime metric saves it as a default for future launches and
   applies it to its individual LSL outlet. **Restore defaults** selects the
   four direct signals and turns All-in-one off. **Add more metrics** opens the
