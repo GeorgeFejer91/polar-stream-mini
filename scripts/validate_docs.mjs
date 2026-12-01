@@ -37,7 +37,10 @@ try {
     entries.map(entry => ({ id: entry.id, href: entry.querySelector("a")?.href })));
   assert.deepEqual(references.map(reference => reference.id).sort(), citations);
   assert.ok(references.every(reference => reference.href?.startsWith("https://")));
-  assert.equal(await page.locator("main > section").count(), 5);
+  assert.deepEqual(await page.locator("main > section").evaluateAll(sections => sections.map(section => section.id)),
+    ["overview", "how-it-works", "metrics", "acc-breathing", "references"]);
+  assert.deepEqual(await page.getByRole("navigation", { name: "On this page" }).getByRole("link").allTextContents(),
+    ["In a nutshell", "How it works", "Outputs", "Breathing Playground", "References"]);
   assert.equal(await page.locator(".brand img").getAttribute("src"), "polar.svg");
 
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), "smooth");
@@ -81,7 +84,7 @@ try {
     assert.deepEqual(await illustration.evaluate(el => el.getAnimations({ subtree: true }).map(animation => animation.playState)), ["paused", "paused"]);
   }
   await pause.evaluate(button => button.click());
-  await page.getByRole("link", { name: "ACC breathing", exact: true }).click();
+  await page.getByRole("link", { name: "Breathing Playground", exact: true }).click();
   await page.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
   const playground = page.locator("main > #acc-breathing");
   assert.equal(await playground.getByRole("button", { name: "Try simulation" }).count(), 1,
@@ -399,7 +402,7 @@ async function validateDesktopPreview(url) {
 }
 
 async function validatePlayground(url) {
-  const playground = await browser.newPage({ viewport: { width: 1100, height: 900 } });
+  const playground = await browser.newPage({ viewport: { width: 1100, height: 900 }, hasTouch: true });
   try {
     const errors = [];
     playground.on("pageerror", error => errors.push(error.message));
@@ -407,7 +410,7 @@ async function validatePlayground(url) {
     const section = playground.locator("#acc-breathing");
     const destination = new URL("#acc-breathing", url).href;
     await playground.goto(destination);
-    await section.getByRole("heading", { name: "ACC breathing", exact: true }).waitFor();
+    await section.getByRole("heading", { name: "Breathing Playground", exact: true }).waitFor();
     await section.getByRole("button", { name: "Try simulation" }).click();
     assert.equal(playground.url(), destination);
     await section.getByRole("button", { name: "Stop simulation" }).waitFor();
@@ -441,6 +444,13 @@ async function validatePlayground(url) {
     await assertPageFit(playground, "ACC playground at 320 px");
     await playground.getByRole("button", { name: "Stop simulation" }).click();
     assert.equal(await playground.locator("#input-label").textContent(), "No input");
+    await playground.setViewportSize({ width: 390, height: 844 });
+    await playground.goto(url);
+    await playground.frameLocator('iframe[title="Polar Stream Mini Mock"]').locator(".node-title").waitFor();
+    await playground.getByRole("link", { name: "Breathing Playground", exact: true }).tap({ timeout: 5000 });
+    await playground.waitForFunction(() => location.hash === "#acc-breathing" && document.activeElement.id === "acc-breathing");
+    await section.getByRole("button", { name: "Try simulation" }).tap();
+    await section.locator("#wave-value").filter({ hasText: /\d/ }).waitFor();
     if (!url.startsWith("file:")) {
       await playground.goto(new URL("breathing/", url).href);
       await playground.waitForURL(destination);

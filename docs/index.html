@@ -21,8 +21,8 @@
       <nav aria-label="On this page">
         <a href="#overview" aria-current="location"><span>In a nutshell</span></a>
         <a href="#how-it-works"><span>How it works</span></a>
-        <a href="#acc-breathing"><span>ACC breathing</span></a>
         <a href="#metrics"><span>Outputs</span></a>
+        <a href="#acc-breathing"><span>Breathing Playground</span></a>
         <a href="#references"><span>References</span></a>
       </nav>
       <a class="repo" href="https://github.com/GeorgeFejer91/polar-stream-mini">Source on GitHub ↗</a>
@@ -167,8 +167,25 @@
         </details>
       </section>
 
+      <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">
+        <h2 id="metrics-title">Outputs</h2>
+        <p>Each output has a repeating SVG trace. The ECG uses the bundled NeuroKit2 simulation. The app’s Rust metric engine processes that ECG and simulated motion and RR inputs into the derived examples. HR and RR use a separate synthetic beat timeline. Slow metrics play at a compressed time scale. Points show sparse events, and steps show values held between updates for display. <span data-refs="neurokit mcsharry"></span></p>
+        <div class="catalog-controls">
+          <label for="search"><span>Find an output</span>
+            <input id="search" type="search" placeholder="Name, signal or method" autocomplete="off">
+          </label>
+          <label for="family"><span>Signal family</span>
+            <select id="family"><option value="">All outputs</option></select>
+          </label>
+          <button type="button" id="pause" aria-pressed="false" aria-controls="h10-transfer h10-breathing metric-list"><span>Pause previews</span></button>
+        </div>
+        <p id="metric-count" class="note" role="status"></p>
+        <noscript><p>Enable JavaScript for charts and filtering. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates/polar-h10-metrics">Rust metric catalog</a> defines the outputs.</p></noscript>
+        <div id="metric-list"></div>
+      </section>
+
       <section id="acc-breathing" tabindex="-1" aria-labelledby="acc-breathing-title">
-        <h2 id="acc-breathing-title">ACC breathing</h2>
+        <h2 id="acc-breathing-title">Breathing Playground</h2>
         <p>Use a Polar H10 in Chrome to explore acceleration as a breathing signal. Compare calibrated waveform feedback with fixed-speed inhale and exhale control.</p>
         <noscript><p>Enable JavaScript to connect the strap or run the simulation.</p></noscript>
         <div class="breathing-playground">
@@ -278,23 +295,6 @@
           </div>
           <p class="playground-credit">Acceleration stays in this tab. <a href="https://github.com/GeorgeFejer91/polar-stream-mini/blob/main/docs/breathing/README.md" target="_blank" rel="noopener">Source and methods</a></p>
         </div>
-      </section>
-
-      <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">
-        <h2 id="metrics-title">Outputs</h2>
-        <p>Each output has a repeating SVG trace. The ECG uses the bundled NeuroKit2 simulation. The app’s Rust metric engine processes that ECG and simulated motion and RR inputs into the derived examples. HR and RR use a separate synthetic beat timeline. Slow metrics play at a compressed time scale. Points show sparse events, and steps show values held between updates for display. <span data-refs="neurokit mcsharry"></span></p>
-        <div class="catalog-controls">
-          <label for="search"><span>Find an output</span>
-            <input id="search" type="search" placeholder="Name, signal or method" autocomplete="off">
-          </label>
-          <label for="family"><span>Signal family</span>
-            <select id="family"><option value="">All outputs</option></select>
-          </label>
-          <button type="button" id="pause" aria-pressed="false" aria-controls="h10-transfer h10-breathing metric-list"><span>Pause previews</span></button>
-        </div>
-        <p id="metric-count" class="note" role="status"></p>
-        <noscript><p>Enable JavaScript for charts and filtering. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates/polar-h10-metrics">Rust metric catalog</a> defines the outputs.</p></noscript>
-        <div id="metric-list"></div>
       </section>
 
       <section id="references" tabindex="-1" aria-labelledby="references-title">
