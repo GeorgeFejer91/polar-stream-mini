@@ -338,7 +338,7 @@ summary { width: fit-content; max-width: 100%; padding-block: 0.4rem; color: var
 .metric-family > h3 { font-size: 1.4rem; margin-block-end: 0.75rem; }
 .metric-family--ecg > h3 { color: var(--accent); }
 .metric-family--acc > h3 { color: var(--acc-ink); }
-.metric-family--acc .signal svg { color: var(--acc-ink); }
+:is(.metric-family--acc, #metric-raw_acc) .signal svg { color: var(--acc-ink); }
 .metric-group + .metric-group { margin-block-start: 1.3rem; }
 .metric-group > h4 { padding-block-end: 0.45rem; color: var(--muted); font-size: 1rem; }
 .metric { border-block-start: 1px solid var(--rule); background: var(--paper); }

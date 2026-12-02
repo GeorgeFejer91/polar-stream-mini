@@ -1,7 +1,6 @@
 import { makePreview } from "./previews.js?v=guide-acc";
 import { metricReferences, references } from "./references.js?v=h10-references-acc";
 
-const directIds = new Set(["raw_ecg", "raw_acc", "heart_rate", "rr_interval"]);
 const outputs = [...window.PolarMetricCatalog, {
   id: "signal_status", label: "Link events", plotLabel: "signal_state", streamSuffix: "Link", unit: "code", category: "Recording",
   explainer: "The signal_state variable records 1 for Bluetooth signal lost and 2 for restored. The app keeps its outlets available during an unexpected disconnect, leaving sensor gaps in the recording.",
@@ -17,6 +16,11 @@ const accFilter = document.querySelector("#filter-acc");
 const ecgMetric = document.querySelector("#ecg-metric");
 const count = document.querySelector("#metric-count");
 const list = document.querySelector("#metric-list");
+const nativeLabel = "Native Polar H10 stream";
+const nativeHeading = nativeLabel + "s";
+const nativeFilters = new Map([
+  ["raw_ecg", ecgFilter], ["raw_acc", accFilter], ["heart_rate", ecgFilter], ["rr_interval", ecgFilter],
+]);
 
 function element(tag, text = "", className = "") {
   const node = document.createElement(tag);
@@ -59,8 +63,7 @@ for (const [id, entry] of [...references].sort((a, b) => a[1].author.localeCompa
 }
 
 function groupName(metric) {
-  if (metric.id === "raw_ecg") return "Raw ECG";
-  if (metric.id === "raw_acc") return "Raw acceleration";
+  if (nativeFilters.has(metric.id)) return nativeHeading;
   if (metric.category === "Breathing") return metric.unit === "class" ? "Breath phase" : "Chest waveforms";
   return metric.category;
 }
@@ -72,27 +75,30 @@ for (const metric of outputs) {
   groups.get(name).push(metric);
 }
 const families = [
+  { id: "native", title: nativeHeading, groups: [nativeHeading] },
   {
     id: "ecg", title: "ECG outputs", filter: ecgFilter,
-    groups: ["Raw ECG", "ECG features", "Heart rate", "HRV & relaxation", "Coherence", "Excitation (experimental)"],
+    groups: ["ECG features", "Heart rate", "HRV & relaxation", "Coherence", "Excitation (experimental)"],
   },
-  { id: "acc", title: "ACC outputs", filter: accFilter, groups: ["Raw acceleration", "Chest waveforms", "Breath phase"] },
+  { id: "acc", title: "ACC outputs", filter: accFilter, groups: ["Chest waveforms", "Breath phase"] },
   { id: "recording", title: "Recording", groups: ["Recording"] },
 ];
 
-function makeMetricRow(metric, headingTag) {
+function makeMetricRow(metric, familyFilter) {
+  const nativeFilter = nativeFilters.get(metric.id);
   const row = element("article", "", "metric");
   row.id = "metric-" + metric.id;
   row.tabIndex = -1;
   row.setAttribute("aria-labelledby", "title-" + metric.id);
   const body = element("div", "", "metric-body stretch");
   const copy = element("div", "", "metric-copy");
-  const header = element(headingTag, metric.label);
+  const header = element(familyFilter ? "h5" : "h4", metric.label);
   header.id = "title-" + metric.id;
   const metadata = element("p", "", "metric-meta");
   const unit = metric.id === "all_in_one" ? "mixed units" : metric.unit;
   metadata.append(element("code", "Polar_" + metric.streamSuffix), " · " + unit);
-  if (directIds.has(metric.id) || metric.id === "signal_status") metadata.append(" · Default");
+  if (nativeFilter) metadata.append(" · " + nativeLabel);
+  if (nativeFilter || metric.id === "signal_status") metadata.append(" · Default");
   const description = element("p", metric.explainer, "metric-description");
   if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 sends samples at 130 Hz, showing the P wave, QRS complex and T wave in the simulated trace.";
   if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
@@ -108,7 +114,7 @@ function makeMetricRow(metric, headingTag) {
   copy.append(header, metadata, description);
   body.append(copy, makePreview(metric));
   row.append(body);
-  if (metric.formula && !directIds.has(metric.id)) {
+  if (metric.formula && !nativeFilter) {
     const details = element("details", "", "metric-details");
     const summary = element("summary");
     summary.append(element("span", metric.id === "all_in_one" ? "Channel and timestamp details" : "Formula"));
@@ -119,8 +125,8 @@ function makeMetricRow(metric, headingTag) {
     row.append(details);
   }
   return {
-    row, id: metric.id,
-    matchText: [metric.label, metric.id, metric.streamSuffix, metric.detail, metric.keywords, metric.explainer]
+    row, metric, filter: nativeFilter ?? familyFilter,
+    matchText: [metric.label, metric.id, metric.streamSuffix, metric.detail, metric.keywords, metric.explainer, nativeFilter && nativeLabel]
       .filter(Boolean).join(" ").toLowerCase(),
   };
 }
@@ -140,15 +146,16 @@ for (const family of families) {
     const group = element("div", "", "metric-group");
     if (name === "Chest waveforms") group.id = "breathing";
     if (family.filter) group.append(element("h4", name));
-    const rows = metrics.map(metric => makeMetricRow(metric, family.filter ? "h5" : "h4"));
+    const rows = metrics.map(metric => makeMetricRow(metric, family.filter));
     group.append(...rows.map(({ row }) => row));
     section.append(group);
     family.entries.push({ group, rows });
 
-    if (family.id === "ecg") {
+    const ecgRows = rows.filter(({ filter }) => filter === ecgFilter);
+    if (ecgRows.length) {
       const options = element("optgroup");
       options.label = name;
-      for (const { id, label } of metrics) {
+      for (const { metric: { id, label } } of ecgRows) {
         options.append(new Option(id === "excitometer" ? "Excitometer" : label, id));
       }
       ecgMetric.append(options);
@@ -162,14 +169,13 @@ function filterOutputs() {
   const showAll = !ecgFilter.checked && !accFilter.checked;
   ecgMetric.labels[0].hidden = accFilter.checked && !ecgFilter.checked;
   let total = 0;
-  for (const { id, filter, section, entries } of families) {
-    const active = showAll || filter?.checked;
-    const picked = id === "ecg" ? ecgMetric.value : "";
+  for (const { section, entries } of families) {
     let familyTotal = 0;
     for (const { group, rows } of entries) {
       let groupTotal = 0;
-      for (const { row, id: metricId, matchText } of rows) {
-        row.hidden = !active || (picked !== "" && metricId !== picked) || !matchText.includes(query);
+      for (const { row, metric, filter, matchText } of rows) {
+        const picked = filter === ecgFilter ? ecgMetric.value : "";
+        row.hidden = !(showAll || filter?.checked) || (picked !== "" && metric.id !== picked) || !matchText.includes(query);
         if (!row.hidden) groupTotal++;
       }
       group.hidden = groupTotal === 0;

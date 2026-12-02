@@ -14,10 +14,12 @@ Ship a Windows x64 installer and a public [single-page signal reference](./WEBSI
   no Vernier app or installer in this workspace.
 - `docs/` owns the GitHub Pages guide with a smooth-scroll menu,
   H10-to-LSL flowchart in the overview, searchable animated output catalog, and
-  linked author–date references. The catalog groups cardiac and ACC outputs
-  with independent filters and a cardiac metric picker. Rust generates the metric definitions and
-  offline preview samples. The previews use synthetic ECG, acceleration and
-  RR. Transport examples show event codes. The browser visualizes checked-in
+  linked author–date references. The catalog lists native Polar H10 streams
+  first, followed by derived and recording outputs. Independent cardiac and
+  ACC filters and a cardiac metric picker apply across the catalog. Rust
+  generates the metric definitions and offline preview samples. The previews
+  use synthetic ECG, acceleration, and RR. Transport examples show event codes.
+  The browser visualizes checked-in
   assets. The guide versions its stylesheet and preview module URLs so updated
   markup loads matching assets when older versions are cached.
 - `docs/mini/` embeds the desktop interface in the guide. It simulates H10
