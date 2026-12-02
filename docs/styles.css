@@ -304,6 +304,8 @@ p { max-inline-size: 70ch; }
 summary { width: fit-content; max-width: 100%; padding-block: 0.4rem; color: var(--accent); cursor: pointer; overflow-wrap: anywhere; }
 .notes { display: grid; gap: 0.5rem; margin-block-start: 0.35rem; }
 
+.catalog-intro { max-inline-size: none; }
+#metrics:focus-visible { outline-offset: 2px; }
 .catalog-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: 0.8rem; max-inline-size: 52rem; margin-block-start: 1.2rem; }
 .catalog-controls label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; font-weight: 700; min-inline-size: 0; }
 .catalog-search { grid-column: span 2; }
