@@ -263,8 +263,7 @@
 
       <section id="metrics" tabindex="-1" aria-labelledby="metrics-title">
         <h2 id="metrics-title">Outputs</h2>
-        <p>Each output has a repeating SVG trace. The ECG uses the bundled NeuroKit2 simulation. The app’s Rust metric engine processes that ECG and simulated motion and RR inputs into the derived examples. HR and RR use a separate synthetic beat timeline. Slow metrics play at a compressed time scale. Points show sparse events, and steps show values held between updates for display. <span data-refs="neurokit mcsharry"></span></p>
-        <p>The catalog and browser preview show the current source. The Windows download is v0.6.12 and has its own output set and defaults.</p>
+        <p>This catalog shows all the outputs you can select in the current Polar Stream Mini preview, including ECG, heart rate, RR intervals, three-axis acceleration, and derived metrics. Each entry explains what the output represents and shows a simulated trace to help you choose what to stream.</p>
         <div class="catalog-controls" hidden>
           <label class="catalog-search" for="search"><span>Find an output</span>
             <input id="search" type="search" placeholder="Name, signal or method" autocomplete="off">
@@ -404,7 +403,7 @@
 
       <section id="references" tabindex="-1" aria-labelledby="references-title">
         <h2 id="references-title">References</h2>
-        <p>Papers describe the methods or research context. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates" target="_blank" rel="noopener">current source</a> documents the formulas and app-specific heuristics in this guide. The animated examples show signal shape and update style for research use.</p>
+        <p>Papers describe the methods or research context. The <a href="https://github.com/GeorgeFejer91/polar-stream-mini/tree/main/crates" target="_blank" rel="noopener">current source</a> documents the formulas and app-specific heuristics in this guide. The animated examples show signal shape and update style for research use. The ECG examples use the bundled NeuroKit2 simulation based on the ECGSYN model. <span data-refs="neurokit mcsharry"></span></p>
         <ul class="bibliography" id="bibliography" role="list"></ul>
       </section>
       <footer><a href="#overview">Back to top ↑</a><a href="https://github.com/GeorgeFejer91/polar-stream-mini/blob/main/LICENSE">MIT license</a></footer>
