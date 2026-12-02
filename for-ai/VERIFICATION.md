@@ -11,11 +11,16 @@ installed application as part of a test.
 cargo fmt --all -- --check
 cargo test --workspace --locked
 cargo run --locked -p polar-h10-metrics --example export_catalog -- docs/metric-catalog.js --check
-cargo run --release --locked -p polar-h10-metrics --example export_previews -- docs/output-previews.js --check
 npm run validate:docs
 node --test scripts/breathing.test.mjs
 powershell -NoProfile -ExecutionPolicy Bypass -File for-ai/scripts/check-context.ps1 -ProjectRoot . -RequireRemote
 ```
+
+For changes to the recorded trace asset or exporter, run the
+[recorded preview rebuild](../README.md#build-on-windows-x64) with `--check` and the cleared
+local CSVs. Compare the raw ECG and acceleration values to the source samples
+in order. Check that the asset carries relative times only and that the guide
+labels heart rate and RR as ECG estimates and reports the missing Link events.
 
 Use the same browser test with the deployed Pages URL as its argument. Verify
 that Pages served the published source revision and the release download

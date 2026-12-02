@@ -48,7 +48,8 @@ try {
   })));
   assert.deepEqual(coverage.map(row => row.id).sort(), expected.sort());
   for (const row of coverage) {
-    assert.equal(row.plots, row.id === "metric-raw_acc" ? 3 : 1, row.id);
+    const plots = row.id === "metric-raw_acc" ? 3 : Number(row.id !== "metric-signal_status");
+    assert.equal(row.plots, plots, row.id);
     assert.ok(row.description.length > 35 && row.citations.length, row.id);
   }
   const citations = await page.locator(".citations a").evaluateAll(links =>
@@ -96,8 +97,8 @@ try {
   assert.equal(await h10.count(), 1, "the overview includes the H10 transfer illustration");
   await h10.scrollIntoViewIfNeeded();
   const h10Svg = await h10.elementHandle();
-  await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, h10Svg);
-  const breathing = overview.getByRole("img", { name: /Polar H10.*simulated accelerometer/ });
+  await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).some(animation => animation.playState === "running"), h10Svg);
+  const breathing = overview.getByRole("img", { name: /Polar H10.*recorded accelerometer/ });
   assert.equal(await breathing.count(), 1, "the overview includes the H10 breathing animation");
   assert.equal(await h10.locator(".h10-heart").count(), 1, "a heart appears above the ECG strap");
   assert.equal(await breathing.locator(".h10-lungs").count(), 1, "lungs appear above the ACC strap");
@@ -112,25 +113,36 @@ try {
   const breathingBox = await breathing.boundingBox();
   assert.ok((await flow.boundingBox()).y >= breathingBox.y + breathingBox.height, "the flowchart follows both signal illustrations");
   await breathing.scrollIntoViewIfNeeded();
-  await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length === 2, breathingSvg);
-  await page.waitForFunction(svg => {
-    const readings = [...svg.querySelectorAll(".h10-acc-readout")].map(node => Number(node.textContent));
-    return readings.every(Number.isFinite) && readings[2] !== 959;
-  }, breathingSvg);
-  const [heart, lungs] = await page.evaluate(([ecg, acc]) => {
-    function poses(scene, selector, peakMs) {
+  await page.waitForFunction(svg => svg.getAnimations({ subtree: true }).some(animation => animation.playState === "running"), breathingSvg);
+  const firstReadings = await breathing.locator(".h10-acc-readout").allTextContents();
+  await page.waitForFunction(([svg, previous]) => [...svg.querySelectorAll(".h10-acc-readout")].some(
+    (node, axis) => /^-?\d+$/.test(node.textContent) && node.textContent !== previous[axis]
+  ), [breathingSvg, firstReadings]);
+  const [heart, lungs] = await page.evaluate(async ([ecg, acc]) => {
+    const { default: traces } = await import(new URL("output-previews.js?v=recorded-polar", document.baseURI));
+    async function poses(scene, selector, times) {
       const organ = scene.querySelector(selector);
-      const animations = scene.getAnimations({ subtree: true });
-      const previousTimes = animations.map(animation => animation.currentTime);
-      const boxes = [0, peakMs].map(time => {
-        animations.forEach(animation => { animation.currentTime = time; });
+      const animation = scene.getAnimations({ subtree: true })[0];
+      const previousTime = animation.currentTime;
+      animation.playbackRate = 0;
+      const boxes = [];
+      for (const time of times) {
+        animation.currentTime = time;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         const { x, y, width, height } = organ.getBoundingClientRect();
-        return { centerX: x + width / 2, centerY: y + height / 2, width };
-      });
-      animations.forEach((animation, index) => { animation.currentTime = previousTimes[index]; });
+        boxes.push({ centerX: x + width / 2, centerY: y + height / 2, width });
+      }
+      animation.currentTime = previousTime;
+      animation.playbackRate = 1;
       return boxes;
     }
-    return [poses(ecg, ".h10-heart", 1080), poses(acc, ".h10-lungs", 2050)];
+    const peak = traces.heart_rate.samples[0][0] * 1000;
+    const waveform = traces.adr_pca_waveform.samples.filter(([time]) => time < 10);
+    const extent = waveform.toSorted((a, b) => a[1] - b[1]);
+    return [
+      await poses(ecg, ".h10-heart", [peak + 200, peak + 5]),
+      await poses(acc, ".h10-lungs", [extent[0][0] * 1000, extent.at(-1)[0] * 1000]),
+    ];
   }, [h10Svg, breathingSvg]);
   for (const [rest, peak] of [heart, lungs]) {
     assert.ok(peak.width > rest.width, "the organ expands");
@@ -141,7 +153,7 @@ try {
   const pause = page.getByRole("button", { name: "Pause previews" });
   await pause.evaluate(button => button.click());
   for (const illustration of [h10, breathing]) {
-    assert.deepEqual(await illustration.evaluate(el => el.getAnimations({ subtree: true }).map(animation => animation.playState)), ["paused", "paused"]);
+    assert.deepEqual(await illustration.evaluate(el => el.getAnimations({ subtree: true }).map(animation => animation.playState)), ["paused"]);
   }
   await pause.evaluate(button => button.click());
   await page.getByRole("link", { name: "Breathing Playground", exact: true }).click();
@@ -158,8 +170,11 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).animationPlayState === "running");
   const firstTransform = await ecg.evaluate(node => getComputedStyle(node).transform);
   await page.waitForFunction(previous => getComputedStyle(document.querySelector("#metric-raw_ecg .trace-track")).transform !== previous, firstTransform);
-  assert.equal(await page.locator("#metric-signal_status .signal").getAttribute("data-mode"), "events");
-  assert.equal(await page.locator("#metric-signal_status g.trace-track circle").count(), 4);
+  assert.equal(await page.locator("#metric-signal_status .signal").count(), 0);
+  assert.match(await page.locator("#metric-signal_status").textContent(), /Link events were not recorded/);
+  assert.equal(await page.getByRole("img", { name: /Recorded Polar H10 ECG/ }).count(), 1);
+  assert.equal(await page.getByRole("img", { name: /ECG-derived replay.*Heart rate/ }).count(), 1);
+  assert.equal(await page.locator("#metric-all_in_one .signal").getAttribute("data-mode"), "events");
   assert.equal(await page.locator("#metric-adr_pca_waveform .signal").getAttribute("data-mode"), "line");
   assert.equal(await page.locator("#metric-adr_axis_difference_magnitude .signal").getAttribute("data-mode"), "line");
   assert.equal(await page.locator("#metric-adr_moving_average_phase .signal").getAttribute("data-mode"), "step");

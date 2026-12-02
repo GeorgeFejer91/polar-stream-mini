@@ -1,4 +1,4 @@
-import { makePreview } from "./previews.js?v=guide-acc";
+import { makePreview } from "./previews.js?v=recorded-polar";
 import { metricReferences, references } from "./references.js?v=h10-references-acc";
 
 const outputs = [...window.PolarMetricCatalog, {
@@ -6,7 +6,7 @@ const outputs = [...window.PolarMetricCatalog, {
   explainer: "The signal_state variable records 1 for Bluetooth signal lost and 2 for restored. The app keeps its outlets available during an unexpected disconnect, leaving sensor gaps in the recording.",
 }, {
   id: "all_in_one", label: "All-in-one", plotLabel: "event_kind", streamSuffix: "AllInOne", unit: "code", category: "Recording",
-  explainer: "An optional sparse outlet carries all raw channels and the selected derived metrics as well as an event_kind column. The plot shows event_kind: 1 ECG, 2 ACC, 3 HR/RR, 10 metric snapshot, 20 link lost, and 21 restored.",
+  explainer: "An optional sparse outlet carries all raw channels, selected metrics, and an event_kind column. The replay shows representative points from recorded ECG and ACC packets and the calculated HR/RR and metric updates. Codes are 1 for ECG, 2 for ACC, 3 for HR/RR, and 10 for calculated metrics. The live outlet also uses 20 for link lost and 21 for restored.",
   formula: "Raw columns: raw_ecg_uv, acc_x_mg, acc_y_mg, acc_z_mg, heart_rate_bpm, rr_interval_ms. Unused columns in each row are NaN. The combined outlet advances overlapping timestamps by one microsecond to preserve row order.",
 }];
 
@@ -100,8 +100,11 @@ function makeMetricRow(metric, familyFilter) {
   if (nativeFilter) metadata.append(" · " + nativeLabel);
   if (nativeFilter || metric.id === "signal_status") metadata.append(" · Default");
   const description = element("p", metric.explainer, "metric-description");
-  if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 sends samples at 130 Hz, showing the P wave, QRS complex and T wave in the simulated trace.";
-  if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g, requested at 200 Hz. Each trace shows motion on its own axis. The Z-axis in this simulation includes a gravity offset because of the assumed sensor orientation.";
+  if (metric.id === "raw_ecg") description.textContent = "Single-channel electrical potential in µV. The H10 recorded these samples at 130 Hz.";
+  if (metric.id === "raw_acc") description.textContent = "Three sensor axes in milli-g. The live app requests 200 Hz. The ResPyra replay uses the original 100 Hz recording.";
+  if (metric.id === "heart_rate" || metric.id === "rr_interval") {
+    description.append(" This replay estimates the value from detected peaks in the recorded ECG.");
+  }
   if (metric.id === "adr_pca_waveform") description.append(" The outlet bundles PCA quality and validity.");
   description.append(citations(element("span"), metricReferences(metric)));
   if (metric.id === "adr_axis_difference_magnitude") {

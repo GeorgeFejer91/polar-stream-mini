@@ -17,10 +17,14 @@ Ship a Windows x64 installer and a public [single-page signal reference](./WEBSI
   linked author–date references. The catalog lists native Polar H10 streams
   first, followed by derived and recording outputs. Independent cardiac and
   ACC filters and a cardiac metric picker apply across the catalog. Rust
-  generates the metric definitions and offline preview samples. The previews
-  use synthetic ECG, acceleration, and RR. Transport examples show event codes.
-  The browser visualizes checked-in
-  assets. The guide versions its stylesheet and preview module URLs so updated
+  generates the metric definitions and calculates outputs from a cleared Polar
+  H10 excerpt from the second ResPyra pilot. The browser replays the original
+  ECG and acceleration values and the calculated output samples. The replay
+  uses ECG-derived heart rate and RR. The multiplexed preview reconstructs
+  packet and metric events. The recording did not capture Bluetooth Link
+  events. The user's 2026-12-02 clearance covers the preview excerpt and
+  calculated traces with relative timing. Keep the sources and warm-up
+  samples local. The guide versions its stylesheet and preview module URLs so updated
   markup loads matching assets when older versions are cached.
 - `docs/mini/` embeds the desktop interface in the guide. It simulates H10
   discovery, sample counters and LSL outlet status in the browser. The guide

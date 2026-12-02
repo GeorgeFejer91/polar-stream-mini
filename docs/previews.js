@@ -1,4 +1,4 @@
-import traces from "./output-previews.js?v=guide-acc";
+import traces from "./output-previews.js?v=recorded-polar";
 
 const ns = "http://www.w3.org/2000/svg";
 const width = 360;
@@ -12,7 +12,6 @@ function svgElement(name, properties = {}) {
 
 const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 4 });
 const lineIds = new Set(["raw_ecg", "raw_acc", "adr_pca_waveform", "adr_axis_difference_magnitude"]);
-const eventIds = new Set(["signal_status", "all_in_one"]);
 
 const observer = new IntersectionObserver(entries => {
   for (const entry of entries) entry.target.dataset.visible = String(entry.isIntersecting);
@@ -21,52 +20,80 @@ for (const scene of document.querySelectorAll(".h10-transfer, .h10-breathing")) 
 
 const h10Breathing = document.querySelector("figure.h10-breathing");
 if (h10Breathing) prepareH10Breathing(h10Breathing);
+const h10Ecg = document.querySelector(".h10-transfer");
+if (h10Ecg) prepareH10Ecg(h10Ecg);
 
-function prepareH10Breathing(scene) {
-  const channels = ["x", "y", "z"].map(axis => traces["raw_acc_" + axis].samples
-    .filter(([seconds]) => seconds >= 3.5 && seconds <= 7.6));
-  const samples = channels[0].map((_, index) => channels.map(channel => channel[index][1]));
-  const last = samples.length - 1;
-  const readouts = [...scene.querySelectorAll(".h10-acc-readout")];
+function overviewPath(samples, seconds, left, span, top, range) {
+  const values = samples.map(([, value]) => value);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const level = value => high === low ? 0.5 : (value - low) / (high - low);
+  const d = samples.map(([time, value], index) =>
+    (index === 0 ? "M" : "L") + (left + span * time / seconds).toFixed(2) + " "
+    + (top + range * (1 - level(value))).toFixed(2)
+  ).join("");
+  return { d, level };
+}
 
-  const path = (left, span, heightAt) => samples.map((row, index) => (
-    (index === 0 ? "M" : "L") + (left + span * index / last).toFixed(1) + " " + heightAt(row, index).toFixed(1)
-  )).join("");
-  const baselines = [0, 0, 1000];
-  scene.querySelectorAll(".h10-acc-wave").forEach((trace, axis) => {
-    const center = 60 + axis * 20;
-    trace.setAttribute("d", path(204, 56, row => center - (row[axis] - baselines[axis]) / 5));
-  });
-
-  // Use the change from the first trough to the inhale peak as the projection axis.
-  const origin = samples[0];
-  const direction = samples[Math.round(last / 2)].map((value, axis) => value - origin[axis]);
-  const length = Math.hypot(...direction) || 1;
-  const projected = samples.map(row => row.reduce(
-    (sum, value, axis) => sum + (value - origin[axis]) * direction[axis] / length, 0,
-  ));
-  const low = Math.min(...projected);
-  const span = Math.max(...projected) - low || 1;
-  scene.querySelector(".h10-breath-wave").setAttribute("d", path(10, 104, (_, index) =>
-    104 - 46 * (projected[index] - low) / span));
-
-  scene.addEventListener("animationstart", event => {
-    if (event.target !== scene || event.animationName !== "run-h10-breath") return;
-    const playback = scene.getAnimations().find(animation => animation.animationName === event.animationName);
+function watchLoop(target, animationName, update) {
+  target.addEventListener("animationstart", event => {
+    if (event.target !== target || event.animationName !== animationName) return;
+    const playback = target.getAnimations().find(animation => animation.animationName === animationName);
     if (!playback) return;
-    let previous = -1;
-    function updateReadouts() {
+    let previous;
+    function frame() {
       if (playback.playState === "idle") return;
       const progress = playback.effect.getComputedTiming().progress ?? 0;
-      const index = Math.min(last, Math.floor(progress * last));
-      if (index !== previous) {
-        readouts.forEach((readout, axis) => { readout.textContent = samples[index][axis]; });
-        previous = index;
-      }
-      requestAnimationFrame(updateReadouts);
+      if (progress !== previous) update(progress);
+      previous = progress;
+      requestAnimationFrame(frame);
     }
-    updateReadouts();
+    frame();
   });
+}
+
+function prepareH10Ecg(scene) {
+  const { seconds, samples } = traces.raw_ecg;
+  const path = scene.querySelector(".h10-trace");
+  path.setAttribute("d", overviewPath(samples, seconds, 191, 104, 67, 36).d);
+  const rates = traces.heart_rate.samples.filter(([time]) => time < seconds);
+  const average = Math.round(rates.reduce((sum, [, bpm]) => sum + bpm, 0) / rates.length);
+  scene.querySelector(".h10-heart-rate").textContent = average + "/min";
+  watchLoop(path, "draw-h10-trace", progress => {
+    const time = progress * seconds;
+    const beat = rates.findLast(([stamp]) => stamp <= time);
+    const age = beat ? time - beat[0] : Infinity;
+    scene.style.setProperty("--h10-beat", Math.max(0, 1 - age / 0.17));
+  });
+}
+
+function prepareH10Breathing(scene) {
+  const seconds = 10;
+  const channels = ["x", "y", "z"].map(axis => traces["raw_acc_" + axis].samples
+    .filter(([time]) => time < seconds));
+  const readouts = [...scene.querySelectorAll(".h10-acc-readout")];
+  scene.querySelectorAll(".h10-acc-wave").forEach((trace, axis) => {
+    trace.setAttribute("d", overviewPath(channels[axis], seconds, 204, 56, 53 + axis * 20, 14).d);
+  });
+  const waveform = traces.adr_pca_waveform.samples.filter(([time]) => time < seconds);
+  const { d, level } = overviewPath(waveform, seconds, 10, 104, 58, 46);
+  scene.querySelector(".h10-breath-wave").setAttribute("d", d);
+  let previousIndex = -1;
+  function update(progress) {
+    const time = progress * seconds;
+    const index = Math.max(0, channels[0].findLastIndex(([stamp]) => stamp <= time));
+    if (index !== previousIndex) {
+      readouts.forEach((readout, axis) => { readout.textContent = channels[axis][index][1]; });
+      previousIndex = index;
+    }
+    const point = Math.max(0, waveform.findLastIndex(([stamp]) => stamp <= time));
+    const [stamp, value] = waveform[point];
+    const [nextStamp, nextValue] = waveform[point + 1] ?? [seconds, value];
+    const fraction = Math.max(0, (time - stamp) / (nextStamp - stamp));
+    scene.style.setProperty("--h10-expansion", level(value + (nextValue - value) * fraction));
+  }
+  update(0);
+  watchLoop(scene, "run-h10-breath", update);
 }
 
 export function makePreview(metric) {
@@ -76,6 +103,8 @@ export function makePreview(metric) {
     for (const axis of ["x", "y", "z"]) {
       group.append(drawTrace(metric, traces["raw_acc_" + axis], axis.toUpperCase()));
     }
+  } else if (metric.id === "signal_status") {
+    group.textContent = "Link events were not recorded in the ResPyra excerpt.";
   } else {
     group.append(drawTrace(metric, traces[metric.id]));
   }
@@ -93,10 +122,13 @@ function drawTrace(metric, { seconds, samples }, axis = "") {
   const plot = document.createElement("figure");
   plot.className = "signal";
   plot.dataset.trace = metric.id + (axis ? "-" + axis : "");
-  const mode = eventIds.has(metric.id) ? "events" : lineIds.has(metric.id) ? "line" : "step";
+  const mode = metric.id === "all_in_one" ? "events" : lineIds.has(metric.id) ? "line" : "step";
   plot.dataset.mode = mode;
-  plot.style.setProperty("--duration", Math.min(24, Math.max(6, seconds)) + "s");
+  plot.style.setProperty("--duration", seconds + "s");
   const label = axis ? metric.label + " " + axis : metric.label;
+  const provenance = metric.id === "all_in_one" ? "Reconstructed packet events, "
+    : metric.id.startsWith("raw_") ? "Recorded Polar H10 "
+    : metric.id.startsWith("adr_") ? "Accelerometer-derived replay, " : "ECG-derived replay, ";
   const span = max === min ? formatter.format(min) : formatter.format(min) + " to " + formatter.format(max);
   const caption = document.createElement("figcaption");
   caption.className = "plot-caption";
@@ -109,7 +141,7 @@ function drawTrace(metric, { seconds, samples }, axis = "") {
 
   const svg = svgElement("svg", {
     viewBox: "0 0 " + width + " " + height, preserveAspectRatio: "none",
-    role: "img", "aria-label": "Simulated " + label + ", " + span + " " + metric.unit + ", " + seconds + " second clip",
+    role: "img", "aria-label": provenance + label + ", " + span + " " + metric.unit + ", " + seconds + " second clip",
   });
   svg.append(svgElement("path", { class: "plot-grid", d: "M0 21H360 M0 42H360 M0 63H360" }));
   const track = svgElement("g", { class: "trace-track" });

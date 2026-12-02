@@ -102,7 +102,6 @@ p { max-inline-size: 70ch; }
 .h10-transfer { grid-column: 1; }
 .h10-pod-pulse { fill: color-mix(in srgb, var(--accent) 76%, white); stroke: none; opacity: var(--h10-beat, 0); }
 .h10-trace { stroke: var(--accent); stroke-width: 2.2; }
-@property --h10-beat { syntax: '<number>'; inherits: true; initial-value: 0; }
 @property --h10-breath-time { syntax: '<number>'; inherits: true; initial-value: 0; }
 .h10-breathing {
   display: grid;
@@ -111,8 +110,7 @@ p { max-inline-size: 70ch; }
   grid-template-areas: "input arrow output";
   align-items: center;
   --h10-breath-time: 0;
-  /* The Pulsraum frames already ease between contracted and expanded poses. */
-  --h10-expansion: min(calc(2 * var(--h10-breath-time)), calc(2 - 2 * var(--h10-breath-time)));
+  --h10-expansion: 0;
 }
 .h10-breath-input { grid-area: input; --cursor-travel: 56px; }
 .h10-breath-arrow { grid-area: arrow; color: var(--muted); }
@@ -123,16 +121,18 @@ p { max-inline-size: 70ch; }
   transform-box: view-box;
   transform-origin: 64px 64px;
 }
-.h10-heart { color: var(--accent); transform: scale(calc(1 + .2 * var(--h10-beat))); }
+.h10-heart { color: var(--accent); transform: scale(calc(1 + .2 * var(--h10-beat, 0))); }
 .h10-lungs {
-  /* Follow the cosine easing in the Pulsraum belt frames on the same breath clock. */
-  --h10-lung-volume: calc((1 - cos(var(--h10-breath-time) * 1turn)) / 2);
   color: #126ca2;
-  transform: scale(calc(.77 + .23 * var(--h10-lung-volume)));
+  transform: scale(calc(.77 + .23 * var(--h10-expansion)));
 }
-.h10-breath-frames { transform: translateY(calc(-140px * round(nearest, calc(var(--h10-expansion) * 48), 1))); }
+.h10-breath-frames {
+  /* The sprite is eased. Map the measured expansion back to a frame. */
+  --sprite-phase: calc(acos(1 - 2 * var(--h10-expansion)) / 180deg);
+  transform: translateY(calc(-140px * round(nearest, calc(var(--sprite-phase) * 48), 1)));
+}
 .h10-breath-glow {
-  fill: color-mix(in srgb, var(--h10-glow, #47b4ff), white calc(22% * var(--h10-expansion)));
+  fill: color-mix(in srgb, #289bf3, white calc(22% * var(--h10-expansion)));
   stroke: none;
   opacity: calc(.72 + .28 * var(--h10-expansion));
 }
@@ -148,9 +148,6 @@ p { max-inline-size: 70ch; }
 .h10-breathing [data-axis] text { font-weight: 700; }
 .h10-acc-readout { font-variant-numeric: tabular-nums; }
 .h10-breath-wave { stroke: #126ca2; stroke-width: 2.2; }
-.h10-phase { font-weight: 700; }
-.h10-inhale { visibility: var(--h10-inhale, hidden); color: #126ca2; }
-.h10-exhale { visibility: var(--h10-exhale, hidden); color: #9c460f; }
 .h10-acc-cursor {
   visibility: var(--h10-cursor, hidden);
   stroke: var(--muted);
@@ -404,17 +401,14 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
   .h10-breathing > .h10-breath-output { inline-size: calc(100% * 124 / 133); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .h10-transfer[data-visible="true"] { --cycle: 3.8s; animation: pulse-h10-pod var(--cycle) linear infinite; }
   .h10-breathing[data-visible="true"] {
-    --cycle: 4.1s;
     --h10-cursor: visible;
-    animation: run-h10-breath var(--cycle) linear infinite, show-h10-phase var(--cycle) steps(1) infinite;
+    animation: run-h10-breath 10s linear infinite;
   }
   .h10-transfer[data-visible="true"] .h10-trace {
-    stroke-dasharray: 100;
-    animation: draw-h10-trace var(--cycle) linear infinite;
+    animation: draw-h10-trace 6s linear infinite;
   }
-  :is(.previews-paused, .page-hidden) :is(.h10-breathing, .h10-transfer),
+  :is(.previews-paused, .page-hidden) .h10-breathing,
   :is(.previews-paused, .page-hidden) .h10-transfer .h10-trace {
     animation-play-state: paused;
   }
@@ -422,26 +416,9 @@ footer { display: flex; flex-wrap: wrap; gap: 0.6rem 1.25rem; padding-block: 1.3
 @keyframes run-h10-breath {
   to { --h10-breath-time: 1; }
 }
-@keyframes show-h10-phase {
-  from {
-    --h10-glow: #289bf3;
-    --h10-inhale: visible;
-    --h10-exhale: hidden;
-  }
-  50%, to {
-    --h10-glow: #f78337;
-    --h10-inhale: hidden;
-    --h10-exhale: visible;
-  }
-}
 @keyframes draw-h10-trace {
-  from { stroke-dashoffset: 100; }
-  90% { opacity: 1; }
-  to { stroke-dashoffset: 0; opacity: 0; }
-}
-@keyframes pulse-h10-pod {
-  0%, 22%, 39%, 70%, 87%, 100% { --h10-beat: 0; }
-  27.1%, 30%, 75.4%, 78% { --h10-beat: 1; }
+  from { clip-path: inset(-3px 100% -3px -3px); }
+  to { clip-path: inset(-3px -3px -3px -3px); }
 }
 @media (prefers-reduced-motion: reduce) {
   :root { scroll-behavior: auto; }
